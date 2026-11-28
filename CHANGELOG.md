@@ -1,5 +1,21 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.19] - 2026-11-28
+
+### Eklendi
+- İfade listesinde her satırda harf uyumu rozeti (Aa, A=, AA); üzerine gelince adı görünür.
+- Klasör renklerinin adları ipucu olarak görünür.
+
+### Değişti
+- Arayüz yazıları fareyle seçilmiyor; yazı kutuları ve ifade düzenleyicisi seçilebilir.
+- Listede içerik başlıkla aynıysa ikinci satır tekrar edilmiyor.
+- İfade listesi başlığındaki dışa aktar simgesi kaldırıldı; dışa aktarma menülerde ve komut paletinde.
+- Koyun duvara çarptığında tek ses çalıyor.
+
+### Düzeltildi
+- Klasör rengi menüsünde renk örnekleri boş görünüyordu.
+- 1.5.18'de Chrome, Edge, Claude gibi programlara geçince kısaltmalar kısa bir süre yakalanmayabiliyordu.
+
 ## [1.5.18] - 2026-11-28
 
 ### Düzeltildi

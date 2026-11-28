@@ -1,13 +1,12 @@
 import type { Dispatch, MouseEvent as ReactMouseEvent, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
-import type { ExportRequest } from "./ExportDialog";
 import { actionIds, clickRow, type ListSelection } from "./listSelection";
 import { previewText } from "./varTokens";
 import { VarPreview } from "./VarPreview";
 import { ClipboardList, StatsList, TrashList } from "./StudioSideViews";
 import {
-  exportFileBase,
+  CASE_MODE_SYMBOLS,
   formatRelativeDate,
   type ContextMenuState,
   type SidebarView,
@@ -39,7 +38,6 @@ interface StudioPhraseListProps {
   startEdit: (p: PhraseRecord) => void;
   openNewDraft: (prefillContent?: string, prefillHtml?: string | null) => void;
   onConvertClipboard: (content: string, html: string | null) => void;
-  openExport: (request: ExportRequest) => void;
   setContextMenu: Dispatch<SetStateAction<ContextMenuState>>;
   handleSoftDelete: (id: number) => Promise<void>;
   loadAll: () => Promise<void>;
@@ -69,7 +67,6 @@ export function StudioPhraseList({
   startEdit,
   openNewDraft,
   onConvertClipboard,
-  openExport,
   setContextMenu,
   handleSoftDelete,
   loadAll,
@@ -138,27 +135,7 @@ export function StudioPhraseList({
           )
         ) : (
           <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-            {view.kind !== "stats" && displayedPhrases.length > 0 && (
-              <button
-                type="button"
-                className="icon-btn"
-                title={t("studio.exportListBtn")}
-                aria-label={t("studio.exportListBtn")}
-                onClick={() =>
-                  openExport({
-                    scope: "subset",
-                    ids: displayedOrder,
-                    fileName: exportFileBase(centerTitle),
-                    title: centerTitle,
-                  })
-                }
-              >
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  {/* Dışa aktar: kutudan dışarı çıkan ok (indirme okuyla karışmasın, R4.4) */}
-                  <path d="M8 10V2.5M5 5.5L8 2.5L11 5.5M3 8.5V13H13V8.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            )}
+            {/* Listeyi dışa aktarma menüde ve komut paletinde (R4.7) */}
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -261,8 +238,13 @@ export function StudioPhraseList({
             const isSelected =
               selection.ids.length > 0 ? selection.ids.includes(p.id) : isOpen;
             const isSwiped = swipedId === p.id;
-            const title =
-              p.description.trim() || previewText(p.content);
+            const preview = previewText(p.content);
+            const title = p.description.trim() || preview;
+            // Açıklama içeriğin başıyla aynıysa (ya da başlık içerikten geldiyse) içerik
+            // satırı aynı yazıyı tekrar etmez (R4.7).
+            const showPreview = !preview.trim().startsWith(title.trim());
+            const caseMode = CASE_MODE_SYMBOLS[p.case_mode];
+            const caseLabel = `${t("form.caseModeLabel")}: ${t(caseMode.labelKey)}`;
             return (
               <div
                 key={p.id}
@@ -318,14 +300,23 @@ export function StudioPhraseList({
                 >
                   <div className="row-top-line">
                     <span className="abbr-chip">{p.abbr}</span>
+                    <span
+                      className="row-case-badge"
+                      title={caseLabel}
+                      aria-label={caseLabel}
+                    >
+                      {caseMode.symbol}
+                    </span>
                     <strong className="row-title">{title}</strong>
                     <span className="row-date">
                       {formatRelativeDate(p.last_used_at ?? p.updated_at)}
                     </span>
                   </div>
-                  <div className="row-preview-line">
-                    <VarPreview text={p.content} />
-                  </div>
+                  {showPreview && (
+                    <div className="row-preview-line">
+                      <VarPreview text={p.content} />
+                    </div>
+                  )}
                 </div>
               </div>
             );

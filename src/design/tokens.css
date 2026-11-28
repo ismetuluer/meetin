@@ -152,6 +152,23 @@ body,
   transition: background-color 200ms ease, color 200ms ease;
 }
 
+/* Masaüstü uygulaması: arayüz yazıları fareyle seçilmez (R4.7). Yazı girilen yerler
+ * (giriş alanları, ifade düzenleyicisi) seçilebilir kalır. */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+[contenteditable=""] {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: auto;
+}
+
 html.has-mica-backdrop,
 html.has-mica-backdrop body,
 html.has-mica-backdrop #root {

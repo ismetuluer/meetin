@@ -186,7 +186,10 @@ export function StudioContextMenu({
               <button
                 key={c}
                 type="button"
-                className={`folder-color-swatch folder-dot-${c} ${contextMenu.folder.color === c ? "is-active" : ""}`}
+                className={`folder-color-swatch folder-tint-${c} ${contextMenu.folder.color === c ? "is-active" : ""}`}
+                title={t(`folderColor.${c}`)}
+                aria-label={t(`folderColor.${c}`)}
+                aria-pressed={contextMenu.folder.color === c}
                 onClick={() => {
                   const fid = contextMenu.folder.id;
                   setContextMenu(null);

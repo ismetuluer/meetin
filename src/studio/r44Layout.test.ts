@@ -102,10 +102,10 @@ describe("dar pencere ve simgeler (R4.4, Saul ekran görüntüsü)", () => {
     expect(title.slice(0, title.indexOf("}"))).toContain("min-width: 0");
   });
 
-  it("Ayarlar simgesi dişli, dışa aktarma simgesi kutudan çıkan ok", () => {
+  it("Ayarlar simgesi dişli; liste başlığında indirme oku yok", () => {
     expect(sidebarSource).not.toContain('r="2.2"');
     expect(phraseListSource).not.toContain("M8 2.5V10M4.5 6.5L8 10L11.5 6.5M3 13H13");
-    expect(phraseListSource).toContain("M8 10V2.5M5 5.5L8 2.5L11 5.5");
+    // Liste başlığındaki dışa aktar simgesi R4.7'de kaldırıldı (r47Small.test.ts)
   });
 
   it("'Harf uyumu' kısa adı (R4.5 cümle düzeni)", () => {

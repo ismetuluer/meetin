@@ -289,7 +289,7 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **Takılı iş parçacığı sınırı.** Donmuş pencereye arka arkaya 4 kez geçilirse sınıra ulaşılır; o sürede iki parola denetimi de "parola değil" sayar. `uia_stuck`'ın sonradan 0'a döndüğü gerçek ortamda doğrulanmadı.
   - **Arkadaştan v1.5.18 ile yeni günlük.** `hook.health` satırlarında `uia_stuck`, `unknown_focus_skips`, `reinstalls`; ayrıca `clipboard.not_rendered`. Tarayıcılar tek başına `uia.timeout` yazdırabilir, tek başına kanıt değildir.
 
-### [ ] R4.7 · Küçük istekler — v1.5.19
+### [x] R4.7 · Küçük istekler — v1.5.19
 
 - Tek çarpma sesi: `universfield-impact-thud-291047.mp3` kaldırılır.
 - İfade listesi başlığındaki dışa aktar simgesi kaldırılır (Dışa aktar menüde ve paletinde kalır).
@@ -298,6 +298,14 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - Listede açıklama içeriğin ilk satırıyla aynıysa ikinci satır tekrar etmez (R4.5 önerisi).
 - Klasör renk seçicisinde renk örnekleri boş görünüyor (Saul) — düzeltilir.
 - **Ajan:** Sonnet (arayüz) · Opus denetim.
+- **Yapılan (Opus; iş kısa olduğu için ajan kullanılmadı):**
+  - **Renk seçici:** Menünün `.dropdown-menu button` kuralı arka planı saydam, yazı rengini metin rengi yapıyordu; örnekler boş, görünen tek halka seçili rengin çerçevesiydi. Örnek artık `currentColor` ile boyanıyor, ton menü içinde yeniden veriliyor. Her renge ad ve ipucu eklendi (Mavi, Mor…). Uygulamada denendi: 8 renk görünüyor, mor seçildi, maviye geri alındı.
+  - **Ses:** Fazladan çarpma sesi dosyasıyla birlikte kaldırıldı; duvara çarpmada tek ses.
+  - **Liste başlığı:** Dışa aktar simgesi kaldırıldı. Klasör, seçim ve tüm kitaplık dışa aktarma menülerde kalıyor; arama sonucunu dışa aktarma artık yok.
+  - **Seçilemeyen yazı:** `body` seçilemez; giriş alanları ve düzenleyici seçilebilir. Uygulamada denendi: listede sürükleme seçim yapmıyor, düzenleyicide çift tık kelime seçiyor.
+  - **Liste satırı:** Harf uyumu rozeti (Aa / A= / AA, ipucuyla). İçerik başlıkla aynı başlıyorsa ikinci satır gösterilmiyor.
+  - **R4.6 düzeltmesi:** v1.5.18'de süre dolan UIA iş parçacığı atılıp yenisi kuruluyordu. Yeni istemcinin Chromium tabanlı programlara ilk sorusu yavaş olduğundan süre aşımı kendini besliyordu (kurulu v1.5.18 ~40 dakikada 146 `uia.timeout`). Sonunda dönen iş parçacığı artık yedeğe alınıp yeniden kullanılıyor. Geliştirme sürümünde ilk ~10 dakikada açılıştaki 1 kayıt dışında `uia.timeout` görülmedi (kullanım farklı, kesin karşılaştırma değil).
+  - **Test:** `r47Small.test.ts`; probe'a yeniden kullanım testi. Vitest 154, cargo 129 + 2 + 7, clippy temiz.
 
 ### [ ] R4.8 · Toplu harf uyumu — v1.5.20
 

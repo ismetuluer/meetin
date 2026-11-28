@@ -739,7 +739,6 @@ export function StudioView() {
                 editor.openNewDraft(content, html);
               })
             }
-            openExport={openExport}
             setContextMenu={setContextMenu}
             handleSoftDelete={handleSoftDelete}
             loadAll={loadAll}

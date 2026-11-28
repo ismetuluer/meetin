@@ -6,7 +6,6 @@
 import baaMp3Url from "../assets/sounds/baaa.mp3";
 import whooshMp3Url from "../assets/sounds/dragon-studio-simple-whoosh-382724.mp3";
 import punchClassicMp3Url from "../assets/sounds/universfield-classic-punch-impact-352711.mp3";
-import thudImpactMp3Url from "../assets/sounds/universfield-impact-thud-291047.mp3";
 
 export type MascotAnim =
   | "idle"
@@ -141,19 +140,12 @@ export function playThrowSound(): void {
   playMp3(whooshMp3Url, 0.66);
 }
 
-const WALL_IMPACT_SOUNDS = [
-  punchClassicMp3Url,
-  thudImpactMp3Url,
-];
-
 /**
- * Duvara çarpma anında darbe/tok ses efekti çalar.
+ * Duvara çarpma anında darbe sesi çalar (R4.7: tek ses).
  */
 export function playWallImpactSound(impactSpeed = 800): void {
-  const poolIndex = Math.floor(Math.random() * WALL_IMPACT_SOUNDS.length);
-  const url = WALL_IMPACT_SOUNDS[poolIndex] ?? thudImpactMp3Url;
   const vol = Math.min(0.84, Math.max(0.36, impactSpeed / 1600));
-  playMp3(url, vol);
+  playMp3(punchClassicMp3Url, vol);
 }
 
 let rocketAudio: AudioContext | null = null;

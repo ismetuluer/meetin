@@ -535,6 +535,19 @@ html.has-mica-backdrop .fluent-detail-col {
 
 /* .abbr-chip tuş görünümü src/design/tokens.css'te (R4.5, tüm pencereler) */
 
+/* Harf uyumu rozeti (R4.7): düzenleyicideki Aa / A= / AA simgesinin küçük, sakin eşi */
+.row-case-badge {
+  flex-shrink: 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--metin-pasif);
+  padding: 2px 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--cizgi);
+}
+
 .row-title {
   font-size: 13px;
   font-weight: 500;
@@ -1487,7 +1500,31 @@ html.has-mica-backdrop .fluent-detail-col {
   border: 2px solid transparent;
   padding: 0;
   cursor: pointer;
+  transition: transform 120ms ease;
 }
+
+/* Menünün genel düğme kuralı (.dropdown-menu button) arka planı saydam yapıp iç boşluk
+ * ekliyordu; renk örnekleri boş görünüyordu (R4.7). Renk `folder-tint-*` ile currentColor. */
+.dropdown-menu .folder-color-swatch,
+.dropdown-menu .folder-color-swatch:hover {
+  padding: 0;
+  border: 2px solid transparent;
+  background: currentColor;
+}
+
+.dropdown-menu .folder-color-swatch:hover {
+  transform: scale(1.15);
+}
+
+/* Menü kuralı yazı rengini de eziyor; renk tonu burada yeniden verilir */
+.dropdown-menu .folder-color-swatch.folder-tint-c1 { color: var(--folder-c-1); }
+.dropdown-menu .folder-color-swatch.folder-tint-c2 { color: var(--folder-c-2); }
+.dropdown-menu .folder-color-swatch.folder-tint-c3 { color: var(--folder-c-3); }
+.dropdown-menu .folder-color-swatch.folder-tint-c4 { color: var(--folder-c-4); }
+.dropdown-menu .folder-color-swatch.folder-tint-c5 { color: var(--folder-c-5); }
+.dropdown-menu .folder-color-swatch.folder-tint-c6 { color: var(--folder-c-6); }
+.dropdown-menu .folder-color-swatch.folder-tint-c7 { color: var(--folder-c-7); }
+.dropdown-menu .folder-color-swatch.folder-tint-c8 { color: var(--folder-c-8); }
 
 .folder-color-swatch.is-active {
   box-shadow: 0 0 0 2px var(--yuzey), 0 0 0 3.5px var(--metin);

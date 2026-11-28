@@ -2363,7 +2363,7 @@ dependencies = [
 
 [[package]]
 name = "meetin"
-version = "1.5.18"
+version = "1.5.19"
 dependencies = [
  "chrono",
  "csv",
