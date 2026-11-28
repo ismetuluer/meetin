@@ -224,6 +224,21 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Kaynak:** Kurulu v1.5.14'ün elle denemesi (Opus, bilgisayar kullanımı) ve Saul kararı: otomatik kayıt iptal.
 - **Yapılan:** `useStudioEditor` 650 ms zamanlayıcısı kaldırıldı; `isDirty`, `guardUnsaved` (`requestEdit`, `requestNewDraft`, kopya ve adadan gelen yeni taslak), `UnsavedChangesDialog` (Kaydet / Kaydetme / Geri dön), Ctrl+S, alan altı hata (`fieldErrors`, çakışan kısaltma sunucu iletisinden okunur), Vazgeç = geri al. "⋯", harf modu ve sağ tık menüleri Esc ve Ctrl+K ile kapanır (`closeMenus`); yeni klasör alanı Esc/blur ile kapanır; aramada sonuç yoksa ayrı boş durum; kısaltmada `spellCheck={false}`; Kaydet çubuğu `position: sticky`; hata uyarısı `position: fixed`. Çift yedek: çıkışta (`quit_app`, tepsi Çıkış) ve güncelleme öncesi ayrı yedek kaldırıldı, tek yedek `record_shutdown`'da. İkinci örnek: `instance.rs` adlandırılmış mutex (`Local\com.meetin.app.session`); alınamazsa günlük açılmaz. **Test:** `tsc` temiz · Vitest 126 (yeni `manualSave.test.ts`) · `cargo clippy -D warnings` temiz · `cargo test` (yeni kilit testi) · gerçek uygulamada (dev): boş kayıtta alan altı uyarı, çakışan kısaltma iletisi, yazarken kayıt olmaması, geçişte soru (Esc kalır, Kaydet kaydedip geçer), Vazgeç geri alır, "⋯" ve klasör alanı Esc, sonuçsuz arama, ikinci başlatmada günlüğe satır düşmemesi. Denenmedi: tepsiden çıkış ve güncelleme sırasında tek yedek (gerçek çıkış/güncelleme gerektirir).
 
+### [ ] R4.4 · Elle deneme sonrası tasarım kararları (Saul anketi, 2026-11-28) — v1.5.16
+
+- **Kararlar ve yapılacaklar:**
+  - Üst çubuktaki "Etkin" rozeti açık bir aç/kapa anahtarına dönüşür; duraklatınca bildirim çıkar.
+  - Ayarlar düğmesi her zaman **Genel** ile açılır (şu an Görünüm).
+  - Pano Geçmişi, İstatistik ve Çöp Kutusu orta + sağ sütunu birlikte kullanır (boş sağ panel kalkar).
+  - İçe aktarma tek "İçe aktar…" penceresi olur (biçim dosyadan anlaşılır); komut paletine içe ve dışa aktarma eklenir.
+  - Ayarlar: Güncelleme ve Dil, Genel'e katılır; Dil seçimi tek denetime iner; Maskot sayfasındaki "Göster/Gizle" ve "Potayı Aç/Kapat" durumu gösteren anahtar olur.
+  - Pencere dar olunca kenar çubuğu kendiliğinden daralır; silme bildiriminde "Geri al" olur; pencere açılışta ekranın çalışma alanına sığdırılır (görev çubuğunun arkasına taşmaz).
+  - Pano Geçmişi satır düğmeleri üzerine gelince çıkar; üç harf düğmesi tek menüde toplanır.
+  - Maskot: Maskot ayarlarına "Tam ekranda gizle" anahtarı (varsayılan **kapalı**); kapalıyken maskot her zaman üstte kalır. Şartname §1 ve §3 (satır 38 ve 171) buna göre güncellenir.
+- **Değişmeyenler:** Vurgu rengi Windows'u izlemeye devam eder; ifade formundaki alan sırası (Açıklama → İçerik → Kısaltma) kalır.
+- **Kurulmayan:** `@shadcn/lint` (yalnız Tailwind v4 projeleri için; Meetin Tailwind ve ESLint kullanmıyor, renk kuralını `colorRoles.test.ts` denetliyor).
+- **Ajan:** Sonnet (tek bileşen işleri, sırayla) · Opus (maskot gizlenme ayarı Rust tarafı, denetim).
+
 ---
 
 ## Açık kararlar (Saul)
