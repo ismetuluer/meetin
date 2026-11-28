@@ -82,6 +82,8 @@ pub struct MascotWindowState {
     pub prev_process: Mutex<Option<String>>,
     pub user_hidden: AtomicBool,
     pub fullscreen_hidden: AtomicBool,
+    /// "Tam ekranda gizle" ayarı (R4.4). Kapalıyken (varsayılan) maskot hep en üstte kalır.
+    pub hide_in_fullscreen: AtomicBool,
     pub anchor_pos: Mutex<Option<(i32, i32)>>,
     pub moved_while_expanded: AtomicBool,
     pub island_backdrop_active: AtomicBool,
@@ -340,7 +342,9 @@ pub fn start_environment_watcher(app: AppHandle) {
                     let state = app.state::<AppState>();
                     let mascot_state: Arc<MascotWindowState> = Arc::clone(&state.mascot);
 
-                    let fs = win_impl::is_foreground_fullscreen();
+                    // Ayar kapalıyken tam ekran hiç sorulmaz; ayar kapatılınca gizli maskot geri gelir
+                    let fs = mascot_state.hide_in_fullscreen.load(Ordering::Relaxed)
+                        && win_impl::is_foreground_fullscreen();
                     if fs != last_fullscreen {
                         last_fullscreen = fs;
                         mascot_state.fullscreen_hidden.store(fs, Ordering::Relaxed);

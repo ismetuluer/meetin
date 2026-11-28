@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import type {
@@ -9,11 +9,13 @@ import type {
 } from "./types";
 
 interface CsvImportModalProps {
+  /** "İçe aktar…" ile seçilmiş CSV dosyası; pencere açılınca hemen önizlenir (R4.4) */
+  initialFile?: File | null;
   onClose: () => void;
   onImported: () => void;
 }
 
-export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
+export function CsvImportModal({ initialFile, onClose, onImported }: CsvImportModalProps) {
   const [rawBytes, setRawBytes] = useState<number[] | null>(null);
   const [fileName, setFileName] = useState<string>("");
   const [preview, setPreview] = useState<CsvTablePreview | null>(null);
@@ -34,6 +36,15 @@ export function CsvImportModal({ onClose, onImported }: CsvImportModalProps) {
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    await loadFile(file);
+  }
+
+  useEffect(() => {
+    if (initialFile) void loadFile(initialFile);
+    // Yalnız açılışta: sonradan seçilen dosya "Dosya seç" düğmesinden gelir
+  }, []);
+
+  async function loadFile(file: File) {
     setError(null);
     setDrySummary(null);
     setDoneSummary(null);

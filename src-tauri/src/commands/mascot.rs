@@ -119,6 +119,22 @@ pub(crate) fn save_mascot_position(
     Ok(())
 }
 
+/// Ayarlar'daki anahtarların gösterdiği durum (R4.4): kullanıcı maskotu gizledi mi, pota açık mı.
+#[derive(Debug, Clone, Serialize)]
+pub struct MascotToggleState {
+    pub mascot_shown: bool,
+    pub basketball_active: bool,
+}
+
+#[tauri::command]
+pub(crate) fn get_mascot_toggle_state(state: State<'_, AppState>) -> MascotToggleState {
+    use std::sync::atomic::Ordering;
+    MascotToggleState {
+        mascot_shown: !state.mascot.user_hidden.load(Ordering::Relaxed),
+        basketball_active: state.hoop.active.load(Ordering::Relaxed),
+    }
+}
+
 #[tauri::command]
 pub(crate) fn toggle_mascot_visible(app: AppHandle, state: State<'_, AppState>) -> bool {
     toggle_user_visibility(&app, &state.mascot)

@@ -1,10 +1,10 @@
-import { useRef, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import type { Dispatch, SetStateAction } from "react";
 import { t } from "../i18n";
 import { KbdGroup } from "../design/Kbd";
 import { MeetinSheep } from "../mascot/MeetinSheep";
+import { Toggle } from "../design/Toggle";
 import type { PageMode } from "./studioHelpers";
-import type { EngineStatus, ImportedPhraseItem } from "./types";
+import type { EngineStatus } from "./types";
 
 interface StudioTopbarProps {
   pageMode: PageMode;
@@ -14,9 +14,8 @@ interface StudioTopbarProps {
   setPageMode: Dispatch<SetStateAction<PageMode>>;
   setShowPalette: Dispatch<SetStateAction<boolean>>;
   setShowBulkModal: Dispatch<SetStateAction<boolean>>;
-  setShowCsv: Dispatch<SetStateAction<boolean>>;
-  setImportPreview: (preview: { items: ImportedPhraseItem[]; filename: string }) => void;
-  setError: Dispatch<SetStateAction<string | null>>;
+  /** Tek "İçe aktar…" (R4.4): dosya seçilir, biçim uzantıdan anlaşılır */
+  onOpenImport: () => void;
   onTogglePause: () => Promise<void>;
   onNewFromClipboard: () => Promise<void>;
   onOpenLibraryExport: () => void;
@@ -31,33 +30,11 @@ export function StudioTopbar({
   setPageMode,
   setShowPalette,
   setShowBulkModal,
-  setShowCsv,
-  setImportPreview,
-  setError,
+  onOpenImport,
   onTogglePause,
   onNewFromClipboard,
   onOpenLibraryExport,
 }: StudioTopbarProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  async function handleMultiImportFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setError(null);
-    try {
-      const buf = await file.arrayBuffer();
-      const bytes = Array.from(new Uint8Array(buf));
-      const items = await invoke<ImportedPhraseItem[]>("parse_import_file_cmd", {
-        filename: file.name,
-        bytes,
-      });
-      setImportPreview({ items, filename: file.name });
-    } catch (err) {
-      setError(t("error.generic", { message: String(err) }));
-    }
-  }
-
   return (
     <header className="fluent-topbar">
       <div className="topbar-left">
@@ -79,15 +56,18 @@ export function StudioTopbar({
           </button>
         ) : (
           status && (
-            <button
-              type="button"
-              className={`status-dot-pill ${status.paused ? "is-paused" : "is-active"}`}
-              onClick={() => void onTogglePause()}
+            // Genişletme motoru açık bir anahtarla açılıp kapanır (R4.4, Saul kararı)
+            <label
+              className={`engine-switch ${status.paused ? "is-paused" : "is-active"}`}
               title={status.paused ? t("status.resume") : t("status.pause")}
             >
-              <span className="dot" />
+              <Toggle
+                checked={!status.paused}
+                onChange={() => void onTogglePause()}
+                aria-label={t("status.engineSwitch")}
+              />
               <span>{status.paused ? t("status.paused") : t("status.active")}</span>
-            </button>
+            </label>
           )
         )}
       </div>
@@ -142,19 +122,10 @@ export function StudioTopbar({
                 type="button"
                 onClick={() => {
                   setShowMoreMenu(false);
-                  setShowCsv(true);
+                  onOpenImport();
                 }}
               >
-                {t("toolbar.importCsv")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMoreMenu(false);
-                  fileInputRef.current?.click();
-                }}
-              >
-                {t("studio.importMulti")}
+                {t("import.menuEntry")}
               </button>
               <div className="menu-divider" />
               <button type="button" onClick={onOpenLibraryExport}>
@@ -163,13 +134,6 @@ export function StudioTopbar({
             </div>
           )}
         </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".mee,.meetin,.ahk,.txt,.json"
-          style={{ display: "none" }}
-          onChange={(e) => void handleMultiImportFile(e)}
-        />
       </div>
     </header>
   );

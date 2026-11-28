@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   setLanguage,
   t,
@@ -16,6 +17,7 @@ import { ShortcutField } from "../design/Kbd";
 import { Toggle } from "../design/Toggle";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { captureShortcutCombo } from "./shortcutCapture";
+import { NOTICE_MS, UNDO_NOTICE_MS } from "./studioHelpers";
 import type {
   AbbrSuggestMode,
   AppSettingsDto,
@@ -68,8 +70,6 @@ const NAV_ITEMS: { id: SettingsSection; labelKey: TranslationKey }[] = [
   { id: "shortcuts", labelKey: "settings.nav.shortcuts" },
   { id: "excluded", labelKey: "settings.nav.excluded" },
   { id: "backup", labelKey: "settings.nav.backup" },
-  { id: "update", labelKey: "settings.nav.update" },
-  { id: "language", labelKey: "settings.nav.language" },
 ];
 
 export function SettingsView({
@@ -81,11 +81,22 @@ export function SettingsView({
 }: SettingsViewProps) {
   const activeLanguage = useLanguage();
   const [section, setSection] = useState<SettingsSection>(
-    initialSection ?? "appearance",
+    initialSection === "update" || initialSection === "language"
+      ? "general"
+      : (initialSection ?? "general"),
   );
 
   useEffect(() => {
-    if (initialSection) {
+    if (!initialSection) return;
+    // Güncelleme ve Dil artık Genel'in içinde (R4.4); güncelleme isteği karta kaydırır
+    if (initialSection === "update" || initialSection === "language") {
+      setSection("general");
+      if (initialSection === "update") {
+        requestAnimationFrame(() =>
+          document.getElementById("settings-update")?.scrollIntoView({ block: "start" }),
+        );
+      }
+    } else {
       setSection(initialSection);
     }
   }, [initialSection]);
@@ -102,7 +113,37 @@ export function SettingsView({
   const [installingUpdate, setInstallingUpdate] = useState(false);
   const [confirmRestore, setConfirmRestore] = useState<string | null>(null);
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
+  // "Ayar kaydedildi" kısa süreli bildirimdir; düzeni kaydırmaz (R4.4)
+  useEffect(() => {
+    if (!busyMsg) return;
+    // Uzun iletiler (yedek adı, geri yükleme sonucu) okunabilsin diye daha uzun kalır
+    const ms = busyMsg.length > 40 ? UNDO_NOTICE_MS : NOTICE_MS;
+    const timer = window.setTimeout(() => setBusyMsg(null), ms);
+    return () => window.clearTimeout(timer);
+  }, [busyMsg]);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  /** Maskot ve pota anahtarlarının gerçek durumu (R4.4); kısayol ya da menüyle değişince yenilenir */
+  const [toggleState, setToggleState] = useState<{
+    mascot_shown: boolean;
+    basketball_active: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    const refresh = () => {
+      invoke<{ mascot_shown: boolean; basketball_active: boolean }>(
+        "get_mascot_toggle_state",
+      )
+        .then(setToggleState)
+        .catch((err) => setErrMsg(t("error.generic", { message: String(err) })));
+    };
+    refresh();
+    const un1 = listen("mascot-visibility-changed", refresh);
+    const un2 = listen("basketball-mode-changed", refresh);
+    return () => {
+      void un1.then((f) => f());
+      void un2.then((f) => f());
+    };
+  }, []);
 
   const loadSettings = useCallback(async () => {
     try {
@@ -275,8 +316,10 @@ export function SettingsView({
           </div>
         )}
         {section !== "appearance" && busyMsg && (
-          <div className="success-banner" style={{ marginBottom: 12 }}>
-            {busyMsg}
+          <div className="studio-toast-region" role="status" aria-live="polite">
+            <div key={busyMsg} className="studio-toast">
+              {busyMsg}
+            </div>
           </div>
         )}
 
@@ -513,6 +556,217 @@ export function SettingsView({
                 </button>
               </div>
             </div>
+            {/* Güncelleme ve Dil, Genel sayfasında (R4.4, Saul kararı) */}
+            <h3 id="settings-update" className="settings-subhead">{t("settings.nav.update")}</h3>
+            <div className="settings-card">
+              <div className="settings-row">
+                <div>
+                  <div className="card-title">
+                    {t("settings.currentVersionTitle")} {updateInfo ? `v${updateInfo.current_version}` : ""}
+                  </div>
+                  <div className="muted small">
+                    {updateInfo?.is_portable
+                      ? t("settings.modePortable")
+                      : t("settings.modeInstalled")}{" "}
+                    · WebView2:{" "}
+                    {updateInfo?.webview2_installed
+                      ? t("settings.webviewOk")
+                      : t("settings.webviewMissing")}
+                  </div>
+                </div>
+                {updateInfo?.latest_version && (
+                  <span className="badge">
+                    {updateInfo.update_available
+                      ? `v${updateInfo.latest_version}`
+                      : t("settings.upToDate")}
+                  </span>
+                )}
+              </div>
+
+              <label
+                className="settings-row"
+                style={{ marginTop: 14, cursor: "pointer" }}
+              >
+                <div>
+                  <div className="card-title">
+                    {t("settings.autoCheckUpdateTitle")}
+                  </div>
+                  <div className="muted small">
+                    {t("settings.autoCheckUpdateDesc")}
+                  </div>
+                </div>
+                <Toggle
+                  checked={settings?.auto_check_updates ?? true}
+                  onChange={async (e) => {
+                    if (!settings) return;
+                    const enabled = e.target.checked;
+                    setSettings({ ...settings, auto_check_updates: enabled });
+                    await invoke("set_auto_check_updates", { enabled });
+                    setBusyMsg(t("settings.saved"));
+                  }}
+                />
+              </label>
+
+              <div className="row-actions" style={{ marginTop: 14 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={checkingUpdate || installingUpdate}
+                  onClick={async () => {
+                    setErrMsg(null);
+                    setBusyMsg(null);
+                    setCheckingUpdate(true);
+                    try {
+                      const res =
+                        await invoke<UpdateCheckResult>("check_for_updates");
+                      setUpdateInfo(res);
+                      setBusyMsg(
+                        res.update_available
+                          ? t("settings.updateFound", {
+                              ver: res.latest_version ?? "",
+                            })
+                          : t("settings.upToDate"),
+                      );
+                    } catch (err) {
+                      setErrMsg(String(err));
+                    } finally {
+                      setCheckingUpdate(false);
+                    }
+                  }}
+                >
+                  {checkingUpdate
+                    ? t("settings.checkingUpdate")
+                    : t("settings.checkUpdateBtn")}
+                </button>
+              </div>
+
+              {updateInfo?.update_available && (
+                <div className="case-examples-grid">
+                  <div className="update-header-row">
+                    <strong>
+                      {t("settings.updateFound", {
+                        ver: updateInfo.latest_version ?? "",
+                      })}
+                    </strong>
+                  </div>
+
+                  {updateInfo.notes && (
+                    <pre
+                      className="muted small"
+                      style={{ whiteSpace: "pre-wrap", margin: 0 }}
+                    >
+                      {updateInfo.notes}
+                    </pre>
+                  )}
+
+                  {!updateInfo.can_auto_install && (
+                    <div className="muted small">
+                      {t("settings.updateNoAutoInstallHint")}
+                    </div>
+                  )}
+
+                  <div className="row-actions" style={{ marginTop: 8 }}>
+                    {updateInfo.can_auto_install && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={installingUpdate}
+                      onClick={async () => {
+                        setErrMsg(null);
+                        setBusyMsg(t("settings.updatingProgress"));
+                        setInstallingUpdate(true);
+                        try {
+                          const res = await invoke<UpdateInstallResult>(
+                            "install_verified_update",
+                          );
+                          setBusyMsg(
+                            t("settings.updateRestarting", {
+                              ver: res.version,
+                            }),
+                          );
+                        } catch (err) {
+                          setBusyMsg(null);
+                          setErrMsg(String(err));
+                          setInstallingUpdate(false);
+                        }
+                      }}
+                    >
+                      {installingUpdate
+                        ? t("settings.updatingProgress")
+                        : t("settings.downloadAndUpdateBtn")}
+                    </button>
+                    )}
+
+                    {!updateInfo.can_auto_install &&
+                      updateInfo.download_url && (
+                        <a
+                          className="btn btn-sm"
+                          href={updateInfo.download_url}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {t("settings.manualDownloadBtn")}
+                        </a>
+                      )}
+
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={installingUpdate}
+                      onClick={() =>
+                        setUpdateInfo({
+                          ...updateInfo,
+                          update_available: false,
+                        })
+                      }
+                    >
+                      {t("settings.laterBtn")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            <h3 className="settings-subhead">{t("settings.nav.language")}</h3>
+            <div className="settings-card">
+              <div className="settings-row">
+                <div>
+                  <div className="card-title">{t("settings.languageTitle")}</div>
+                  <div className="muted small">{t("settings.languageDesc")}</div>
+                </div>
+                <div className="segmented-control" role="radiogroup" aria-label={t("settings.languageTitle")}>
+                  {(["tr", "en"] as const).map((langOpt: Language) => (
+                    <button
+                      key={langOpt}
+                      type="button"
+                      role="radio"
+                      aria-checked={activeLanguage === langOpt}
+                      className={`seg-btn ${activeLanguage === langOpt ? "is-active" : ""}`}
+                      onClick={async () => {
+                        setErrMsg(null);
+                        setLanguage(langOpt);
+                        setSettings((prev) =>
+                          prev ? { ...prev, language: langOpt } : prev,
+                        );
+                        try {
+                          await invoke<string>("set_language", {
+                            language: langOpt,
+                          });
+                          setBusyMsg(t("settings.saved"));
+                        } catch (err) {
+                          setErrMsg(String(err));
+                        }
+                      }}
+                    >
+                      {t(`settings.lang.${langOpt}` as TranslationKey)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <p className="muted small" style={{ margin: "12px 0 0" }}>
+                {t("settings.languageLiveHint")}
+              </p>
+            </div>
           </div>
         ) : section === "trigger" ? (
           <div className="settings-page">
@@ -622,14 +876,40 @@ export function SettingsView({
                   <div className="card-title">{t("settings.mascotVisibility")}</div>
                   <div className="muted small">{t("settings.mascotVisibilityDesc")}</div>
                 </div>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void invoke("toggle_mascot_visible")}
-                >
-                  {t("settings.mascotToggleBtn")}
-                </button>
+                <Toggle
+                  checked={toggleState?.mascot_shown ?? true}
+                  disabled={!toggleState}
+                  aria-label={t("settings.mascotVisibility")}
+                  onChange={() =>
+                    void invoke("toggle_mascot_visible").catch((err) =>
+                      setErrMsg(t("error.generic", { message: String(err) })),
+                    )
+                  }
+                />
               </div>
+
+              <label className="settings-row" style={{ marginTop: 14 }}>
+                <div>
+                  <div className="card-title">{t("settings.mascotHideFullscreen")}</div>
+                  <div className="muted small">{t("settings.mascotHideFullscreenDesc")}</div>
+                </div>
+                <Toggle
+                  checked={settings?.mascot_hide_fullscreen ?? false}
+                  disabled={!settings}
+                  onChange={async (e) => {
+                    if (!settings) return;
+                    const enabled = e.target.checked;
+                    setSettings({ ...settings, mascot_hide_fullscreen: enabled });
+                    try {
+                      await invoke("set_mascot_hide_fullscreen", { enabled });
+                      setBusyMsg(t("settings.saved"));
+                    } catch (err) {
+                      setSettings({ ...settings, mascot_hide_fullscreen: !enabled });
+                      setErrMsg(t("error.generic", { message: String(err) }));
+                    }
+                  }}
+                />
+              </label>
 
               <div className="settings-row" style={{ marginTop: 14 }}>
                 <div>
@@ -761,13 +1041,16 @@ export function SettingsView({
                   <div className="card-title">{t("mascot.menuBasketStart")}</div>
                   <div className="muted small">{t("settings.basketDesc")}</div>
                 </div>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void invoke("toggle_basketball_game")}
-                >
-                  {t("settings.basketToggleBtn")}
-                </button>
+                <Toggle
+                  checked={toggleState?.basketball_active ?? false}
+                  disabled={!toggleState}
+                  aria-label={t("mascot.menuBasketStart")}
+                  onChange={() =>
+                    void invoke("toggle_basketball_game").catch((err) =>
+                      setErrMsg(t("error.generic", { message: String(err) })),
+                    )
+                  }
+                />
               </div>
             </div>
           </div>
@@ -1002,258 +1285,6 @@ export function SettingsView({
                   ))}
                 </div>
               )}
-            </div>
-          </div>
-        ) : section === "update" ? (
-          <div className="settings-page">
-            <h2>{t("settings.nav.update")}</h2>
-            <div className="settings-card">
-              <div className="settings-row">
-                <div>
-                  <div className="card-title">
-                    {t("settings.currentVersionTitle")} {updateInfo ? `v${updateInfo.current_version}` : ""}
-                  </div>
-                  <div className="muted small">
-                    {updateInfo?.is_portable
-                      ? t("settings.modePortable")
-                      : t("settings.modeInstalled")}{" "}
-                    · WebView2:{" "}
-                    {updateInfo?.webview2_installed
-                      ? t("settings.webviewOk")
-                      : t("settings.webviewMissing")}
-                  </div>
-                </div>
-                {updateInfo?.latest_version && (
-                  <span className="badge">
-                    {updateInfo.update_available
-                      ? `v${updateInfo.latest_version}`
-                      : t("settings.upToDate")}
-                  </span>
-                )}
-              </div>
-
-              <label
-                className="settings-row"
-                style={{ marginTop: 14, cursor: "pointer" }}
-              >
-                <div>
-                  <div className="card-title">
-                    {t("settings.autoCheckUpdateTitle")}
-                  </div>
-                  <div className="muted small">
-                    {t("settings.autoCheckUpdateDesc")}
-                  </div>
-                </div>
-                <Toggle
-                  checked={settings?.auto_check_updates ?? true}
-                  onChange={async (e) => {
-                    if (!settings) return;
-                    const enabled = e.target.checked;
-                    setSettings({ ...settings, auto_check_updates: enabled });
-                    await invoke("set_auto_check_updates", { enabled });
-                    setBusyMsg(t("settings.saved"));
-                  }}
-                />
-              </label>
-
-              <div className="row-actions" style={{ marginTop: 14 }}>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  disabled={checkingUpdate || installingUpdate}
-                  onClick={async () => {
-                    setErrMsg(null);
-                    setBusyMsg(null);
-                    setCheckingUpdate(true);
-                    try {
-                      const res =
-                        await invoke<UpdateCheckResult>("check_for_updates");
-                      setUpdateInfo(res);
-                      setBusyMsg(
-                        res.update_available
-                          ? t("settings.updateFound", {
-                              ver: res.latest_version ?? "",
-                            })
-                          : t("settings.upToDate"),
-                      );
-                    } catch (err) {
-                      setErrMsg(String(err));
-                    } finally {
-                      setCheckingUpdate(false);
-                    }
-                  }}
-                >
-                  {checkingUpdate
-                    ? t("settings.checkingUpdate")
-                    : t("settings.checkUpdateBtn")}
-                </button>
-              </div>
-
-              {updateInfo?.update_available && (
-                <div className="case-examples-grid">
-                  <div className="update-header-row">
-                    <strong>
-                      {t("settings.updateFound", {
-                        ver: updateInfo.latest_version ?? "",
-                      })}
-                    </strong>
-                  </div>
-
-                  {updateInfo.notes && (
-                    <pre
-                      className="muted small"
-                      style={{ whiteSpace: "pre-wrap", margin: 0 }}
-                    >
-                      {updateInfo.notes}
-                    </pre>
-                  )}
-
-                  {!updateInfo.can_auto_install && (
-                    <div className="muted small">
-                      {t("settings.updateNoAutoInstallHint")}
-                    </div>
-                  )}
-
-                  <div className="row-actions" style={{ marginTop: 8 }}>
-                    {updateInfo.can_auto_install && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={installingUpdate}
-                      onClick={async () => {
-                        setErrMsg(null);
-                        setBusyMsg(t("settings.updatingProgress"));
-                        setInstallingUpdate(true);
-                        try {
-                          const res = await invoke<UpdateInstallResult>(
-                            "install_verified_update",
-                          );
-                          setBusyMsg(
-                            t("settings.updateRestarting", {
-                              ver: res.version,
-                            }),
-                          );
-                        } catch (err) {
-                          setBusyMsg(null);
-                          setErrMsg(String(err));
-                          setInstallingUpdate(false);
-                        }
-                      }}
-                    >
-                      {installingUpdate
-                        ? t("settings.updatingProgress")
-                        : t("settings.downloadAndUpdateBtn")}
-                    </button>
-                    )}
-
-                    {!updateInfo.can_auto_install &&
-                      updateInfo.download_url && (
-                        <a
-                          className="btn btn-sm"
-                          href={updateInfo.download_url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {t("settings.manualDownloadBtn")}
-                        </a>
-                      )}
-
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={installingUpdate}
-                      onClick={() =>
-                        setUpdateInfo({
-                          ...updateInfo,
-                          update_available: false,
-                        })
-                      }
-                    >
-                      {t("settings.laterBtn")}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : section === "language" ? (
-          <div className="settings-page">
-            <h2>{t("settings.nav.language")}</h2>
-            <div className="settings-card">
-              <div className="settings-row">
-                <div>
-                  <div className="card-title">{t("settings.languageTitle")}</div>
-                  <div className="muted small">{t("settings.languageDesc")}</div>
-                </div>
-                <div className="segmented-control" role="radiogroup" aria-label={t("settings.languageTitle")}>
-                  {(["tr", "en"] as const).map((langOpt: Language) => (
-                    <button
-                      key={langOpt}
-                      type="button"
-                      role="radio"
-                      aria-checked={activeLanguage === langOpt}
-                      className={`seg-btn ${activeLanguage === langOpt ? "is-active" : ""}`}
-                      onClick={async () => {
-                        setErrMsg(null);
-                        setLanguage(langOpt);
-                        setSettings((prev) =>
-                          prev ? { ...prev, language: langOpt } : prev,
-                        );
-                        try {
-                          await invoke<string>("set_language", {
-                            language: langOpt,
-                          });
-                          setBusyMsg(t("settings.saved"));
-                        } catch (err) {
-                          setErrMsg(String(err));
-                        }
-                      }}
-                    >
-                      {t(`settings.lang.${langOpt}` as TranslationKey)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="source-cards" style={{ marginTop: 14 }}>
-                {(["tr", "en"] as const).map((langOpt: Language) => {
-                  const isActive = activeLanguage === langOpt;
-                  return (
-                    <button
-                      key={langOpt}
-                      type="button"
-                      className={`source-card ${isActive ? "is-active" : ""}`}
-                      onClick={async () => {
-                        setErrMsg(null);
-                        setLanguage(langOpt);
-                        setSettings((prev) =>
-                          prev ? { ...prev, language: langOpt } : prev,
-                        );
-                        try {
-                          await invoke<string>("set_language", {
-                            language: langOpt,
-                          });
-                          setBusyMsg(t("settings.saved"));
-                        } catch (err) {
-                          setErrMsg(String(err));
-                        }
-                      }}
-                    >
-                      <div className="source-radio">
-                        <span className={`radio-dot ${isActive ? "is-checked" : ""}`} />
-                        <strong>{t(`settings.lang.${langOpt}` as TranslationKey)}</strong>
-                      </div>
-                      <span className="muted small">
-                        {t(`settings.lang.${langOpt}Desc` as TranslationKey)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <p className="muted small" style={{ margin: "12px 0 0" }}>
-                {t("settings.languageLiveHint")}
-              </p>
             </div>
           </div>
         ) : (

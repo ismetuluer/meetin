@@ -35,7 +35,7 @@ Kullanım yerleri **[K]**: masaüstü ve tarayıcı formları, Word/Excel raporl
 - Genişletme sırasında harf kaçması, sıranın bozulması ya da Türkçe karakterin (ı, İ, ş, ğ, ç, ö, ü) yanlış gelmesi.
 - Panonun (clipboard) kullanıcının haberi olmadan değişip eski hâline dönmemesi.
 - Parola kutusunda yazılanların dinlenmesi ya da herhangi bir tuş vuruşunun diske/loga yazılması.
-- Maskotun ya da adanın tam ekran video, sunum veya tam ekran uygulamanın üstünde kalması.
+- "Tam ekranda gizle" ayarı açıkken maskotun ya da adanın tam ekran video, sunum veya tam ekran uygulamanın üstünde kalması. (Ayar kapalıyken — varsayılan — maskotun her zaman üstte kalması beklenen davranıştır; Saul kararı, R4.4.)
 - Boştayken işlemciyi meşgul etmesi, fanı çalıştırması.
 - Veritabanının bozulması ya da bir ifadenin geri getirilemez şekilde kaybolması.
 - Yarım kalmış özellik, işe yaramayan düğme, sahte veri (bkz. §16).
@@ -168,7 +168,7 @@ Metin önizleme (biçimli metin biçimiyle korunur) · kısaltma (çakışma var
 
 **Fizik:** Sıkılabilir. Basılı tutunca yatayda genişleyip dikeyde ezilir (ölçek ≈ 1.26 × 0.72). Bırakınca yaylı bir şekilde (overshoot) zıplayarak eski hâline döner. Boşta yün hafifçe jöle gibi nefes alır.
 
-**Her zaman üstte yüzer.** Sürüklenebilir ve yeri hatırlanır. Kısayolla (varsayılan `Ctrl+Alt+Space` **[Ö]**) ve sağ tık menüsünden gösterilip gizlenir. Tam ekran uygulamalarda kendiliğinden gizlenir **[Ö]**.
+**Her zaman üstte yüzer.** Sürüklenebilir ve yeri hatırlanır. Kısayolla (varsayılan `Ctrl+Alt+Space` **[Ö]**) ve sağ tık menüsünden gösterilip gizlenir. Varsayılan olarak tam ekran uygulamaların da üstünde kalır; Ayarlar › Maskot'taki "Tam ekranda gizle" açılırsa tam ekran uygulamalarda kendiliğinden gizlenir **[Ö]** (Saul kararı, R4.4).
 
 **Hareket eşlemesi [K: bu varsayılan, ayarlardan değiştirilebilir]:**
 

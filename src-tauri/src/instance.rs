@@ -72,6 +72,9 @@ mod tests {
         assert!(first.is_some(), "ilk örnek kilidi almalı");
         assert!(acquire(&name).is_none(), "ikinci örnek kilidi alamamalı");
         drop(first);
-        assert!(acquire(&name).is_some(), "ilk örnek kapanınca kilit boşalmalı");
+        assert!(
+            acquire(&name).is_some(),
+            "ilk örnek kapanınca kilit boşalmalı"
+        );
     }
 }

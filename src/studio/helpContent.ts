@@ -343,11 +343,11 @@ export const HELP_SECTIONS: HelpSection[] = [
           },
           {
             label: "Biçim dönüştürerek yapıştırma/kopyalama",
-            text: "Sol menüden Pano Geçmişi sekmesine geçerek her kaydın yanındaki Kopyala, TÜMÜ BÜYÜK, tümü küçük veya İlk Harf Büyük düğmelerini tek tıkla kullanabilirsiniz.",
+            text: "Sol menüden Pano Geçmişi sekmesine geçin; bir kaydın üzerine gelince düğmeler belirir. Kopyala aslını kopyalar, yanındaki \"Aa\" menüsünden TÜMÜ BÜYÜK, tümü küçük veya İlk Harf Büyük seçebilirsiniz.",
           },
           {
             label: "İfadeye dönüştürme",
-            text: "Herhangi bir pano kaydını \"+ İfade Yap\" düğmesiyle anında yeni bir kısaltma taslağına aktarabilirsiniz.",
+            text: "Herhangi bir pano kaydını \"İfadeye Çevir\" düğmesiyle anında yeni bir kısaltma taslağına aktarabilirsiniz.",
           },
         ],
       },
@@ -493,7 +493,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         items: [
           {
             q: "Kısaltmayı yazıyorum ama genişlemiyor, neden?",
-            a: "Üst çubukta durumun 'Etkin' (duraklatılmamış) olduğunu doğrulayın. Hedef program Ayarlar › Dışlanan programlar listesinde olabilir veya seçili ifadenin yalnızca başka uygulamalara özel bir kuralı bulunabilir. Ayrıca Yönetici olarak açılmış pencerelere (ör. Görev Yöneticisi) yazabilmek için Ayarlar › Genel içinden 'Yönetici yetkili başlangıç' seçeneğini etkinleştirebilirsiniz.",
+            a: "Üst çubuktaki Etkin anahtarının açık (duraklatılmamış) olduğunu doğrulayın. Hedef program Ayarlar › Dışlanan programlar listesinde olabilir veya seçili ifadenin yalnızca başka uygulamalara özel bir kuralı bulunabilir. Ayrıca Yönetici olarak açılmış pencerelere (ör. Görev Yöneticisi) yazabilmek için Ayarlar › Genel içinden 'Yönetici yetkili başlangıç' seçeneğini etkinleştirebilirsiniz.",
           },
           {
             q: "Shift+F3 neden bazı alanlarda harf değiştirmiyor?",

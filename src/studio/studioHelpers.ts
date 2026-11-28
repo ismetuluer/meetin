@@ -52,6 +52,10 @@ export const FOLDER_COLORS = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"] as
 
 /** İşlem bildiriminin ekranda kalma süresi (R3.2) */
 export const NOTICE_MS = 2600;
+/** "Geri al" düğmeli bildirim (silme sonrası) daha uzun kalır (R4.4) */
+export const UNDO_NOTICE_MS = 6000;
+/** Pencere bu genişliğin (CSS px) altındayken kenar çubuğu kendiliğinden daralır (R4.4) */
+export const NARROW_SIDEBAR_PX = 960;
 
 export type ContextMenuState =
   | { kind: "phrase"; x: number; y: number; phrase: PhraseRecord; ids: number[] }

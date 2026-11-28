@@ -37,6 +37,7 @@ interface StudioPhraseListProps {
   openDraftId: number | null;
   startEdit: (p: PhraseRecord) => void;
   openNewDraft: (prefillContent?: string, prefillHtml?: string | null) => void;
+  onConvertClipboard: (content: string, html: string | null) => void;
   openExport: (request: ExportRequest) => void;
   setContextMenu: Dispatch<SetStateAction<ContextMenuState>>;
   handleSoftDelete: (id: number) => Promise<void>;
@@ -66,6 +67,7 @@ export function StudioPhraseList({
   openDraftId,
   startEdit,
   openNewDraft,
+  onConvertClipboard,
   openExport,
   setContextMenu,
   handleSoftDelete,
@@ -223,7 +225,7 @@ export function StudioPhraseList({
         {view.kind === "clipboard" ? (
           <ClipboardList
             items={filteredClipboard}
-            openNewDraft={openNewDraft}
+            onConvert={onConvertClipboard}
             setError={setError}
             setNotice={setNotice}
           />

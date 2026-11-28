@@ -24,7 +24,9 @@ import {
   filterClipboardItems,
   filterDisplayedPhrases,
   loadUiPrefs,
+  NARROW_SIDEBAR_PX,
   NOTICE_MS,
+  UNDO_NOTICE_MS,
   saveUiPrefs,
   viewTitle,
   type ContextMenuState,
@@ -52,8 +54,8 @@ export function StudioView() {
   const initialPrefs = useMemo(() => loadUiPrefs(), []);
   const [pageMode, setPageMode] = useState<PageMode>("studio");
   const [settingsInitialSection, setSettingsInitialSection] = useState<
-    "appearance" | "update"
-  >("appearance");
+    "general" | "update"
+  >("general");
   const [availableUpdateVersion, setAvailableUpdateVersion] = useState<
     string | null
   >(null);
@@ -76,7 +78,8 @@ export function StudioView() {
   const [renameFolderDraft, setRenameFolderDraft] = useState("");
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
-  const [showCsv, setShowCsv] = useState(false);
+  const [csvImport, setCsvImport] = useState<{ file: File | null } | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [importPreview, setImportPreview] = useState<{
     items: ImportedPhraseItem[];
@@ -88,6 +91,35 @@ export function StudioView() {
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Son silinen ifadeler: bildirimdeki "Geri al" bunları çöpten geri getirir (R4.4) */
+  const [undoDelete, setUndoDelete] = useState<{ ids: number[]; text: string } | null>(null);
+  /** "Geri al" yalnız kendi bildirimi görünürken sunulur */
+  const undoDeleteIds = undoDelete && undoDelete.text === notice ? undoDelete.ids : null;
+
+  // Dar pencerede kenar çubuğu kendiliğinden daralır, genişleyince eski haline döner (R4.4)
+  const sidebarCollapsedRef = useRef(sidebarCollapsed);
+  const autoCollapsedRef = useRef(false);
+  useEffect(() => {
+    sidebarCollapsedRef.current = sidebarCollapsed;
+  }, [sidebarCollapsed]);
+  useEffect(() => {
+    let wasNarrow: boolean | null = null;
+    const apply = () => {
+      const narrow = window.innerWidth < NARROW_SIDEBAR_PX;
+      if (narrow === wasNarrow) return;
+      wasNarrow = narrow;
+      if (narrow && !sidebarCollapsedRef.current) {
+        autoCollapsedRef.current = true;
+        setSidebarCollapsed(true);
+      } else if (!narrow && autoCollapsedRef.current) {
+        autoCollapsedRef.current = false;
+        setSidebarCollapsed(false);
+      }
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, []);
 
   const editor = useStudioEditor({
     initialSelectedPhraseId: initialPrefs.selectedPhraseId,
@@ -126,7 +158,8 @@ export function StudioView() {
 
   useEffect(() => {
     saveUiPrefs({
-      sidebarCollapsed,
+      // Kendiliğinden daralma kullanıcı tercihi sayılmaz
+      sidebarCollapsed: sidebarCollapsed && !autoCollapsedRef.current,
       view,
       sortMode,
       selectedPhraseId: draft?.id ?? null,
@@ -237,9 +270,19 @@ export function StudioView() {
 
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    // "Geri al" içeren bildirim daha uzun kalır
+    const timer = window.setTimeout(
+      () => {
+        setNotice(null);
+        setUndoDelete(null);
+      },
+      undoDeleteIds ? UNDO_NOTICE_MS : NOTICE_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [notice, undoDeleteIds]);
+
+  // Pano, istatistik ve çöp kutusu düzenleyici sütununu da kullanır; boş sağ panel kalmaz (R4.4)
+  const wideView = view.kind === "clipboard" || view.kind === "stats" || view.kind === "trash";
 
   const listSelectable =
     view.kind !== "clipboard" && view.kind !== "stats" && view.kind !== "trash";
@@ -275,8 +318,10 @@ export function StudioView() {
 
   async function handleTogglePause() {
     try {
-      await invoke<boolean>("toggle_pause");
+      const paused = await invoke<boolean>("toggle_pause");
       await loadAll();
+      // Duraklatma fark edilmeden kalmasın (R4.4)
+      setNotice(paused ? t("status.pausedNotice") : t("status.resumedNotice"));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -359,6 +404,9 @@ export function StudioView() {
       }
       setSelection((prev) => ({ ...prev, ids: prev.ids.filter((id) => !ids.includes(id)) }));
       await loadAll();
+      const text = t("studio.deletedNotice", { count: ids.length });
+      setUndoDelete({ ids, text });
+      setNotice(text);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -410,6 +458,50 @@ export function StudioView() {
         setDraft(null);
       }
       await loadAll();
+      const text = t("studio.deletedNotice", { count: 1 });
+      setUndoDelete({ ids: [id], text });
+      setNotice(text);
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  function openImport() {
+    setShowMoreMenu(false);
+    importInputRef.current?.click();
+  }
+
+  /** Tek içe aktarma girişi (R4.4): CSV sütun eşleme penceresine, diğerleri önizlemeye gider. */
+  async function handleImportFile(file: File) {
+    setError(null);
+    if (file.name.toLowerCase().endsWith(".csv")) {
+      setCsvImport({ file });
+      return;
+    }
+    try {
+      const bytes = Array.from(new Uint8Array(await file.arrayBuffer()));
+      const items = await invoke<ImportedPhraseItem[]>("parse_import_file_cmd", {
+        filename: file.name,
+        bytes,
+      });
+      setImportPreview({ items, filename: file.name });
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  /** Bildirimdeki "Geri al": son silinenleri çöp kutusundan geri getirir. */
+  async function handleUndoDelete() {
+    const ids = undoDeleteIds;
+    setUndoDelete(null);
+    setNotice(null);
+    if (!ids) return;
+    try {
+      for (const id of ids) {
+        await invoke("restore_phrase", { id });
+      }
+      await loadAll();
+      setNotice(t("studio.restoredNotice", { count: ids.length }));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -426,7 +518,8 @@ export function StudioView() {
   }
 
   function openSettings() {
-    setSettingsInitialSection("appearance");
+    // Ayarlar her zaman Genel ile açılır (R4.4, Saul kararı)
+    setSettingsInitialSection("general");
     setPageMode("settings");
   }
 
@@ -458,11 +551,22 @@ export function StudioView() {
           setView({ kind: "stats" });
         },
       },
+      // İçe ve dışa aktarma paletten de açılır (R4.4); işlevler yalnız ayarlayıcı ve ref kullanır
+      {
+        id: "cmd-import",
+        label: t("import.menuEntry"),
+        onRun: () => openImport(),
+      },
+      {
+        id: "cmd-export",
+        label: t("export.menuEntry"),
+        onRun: () => openExport({ scope: "library" }),
+      },
       {
         id: "cmd-settings",
         label: t("studio.settingsBtn"),
         onRun: () => {
-          setSettingsInitialSection("appearance");
+          setSettingsInitialSection("general");
           setPageMode("settings");
         },
       },
@@ -515,9 +619,7 @@ export function StudioView() {
         setPageMode={setPageMode}
         setShowPalette={setShowPalette}
         setShowBulkModal={setShowBulkModal}
-        setShowCsv={setShowCsv}
-        setImportPreview={setImportPreview}
-        setError={setError}
+        onOpenImport={openImport}
         onTogglePause={handleTogglePause}
         onNewFromClipboard={handleNewFromClipboard}
         onOpenLibraryExport={() => openExport({ scope: "library" })}
@@ -526,6 +628,7 @@ export function StudioView() {
       <StudioBanners
         error={error}
         notice={notice}
+        onUndo={undoDeleteIds ? () => void handleUndoDelete() : undefined}
         availableUpdateVersion={availableUpdateVersion}
         showUpdateBanner={pageMode !== "settings"}
         onDismissError={() => setError(null)}
@@ -551,7 +654,9 @@ export function StudioView() {
           onCreatePhrase={() => requestNewDraft()}
         />
       ) : (
-        <div className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""}`}>
+        <div
+          className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${wideView ? "is-wide-view" : ""}`}
+        >
           <StudioSidebar
             sidebarCollapsed={sidebarCollapsed}
             setSidebarCollapsed={setSidebarCollapsed}
@@ -604,6 +709,12 @@ export function StudioView() {
             openDraftId={draft?.id ?? null}
             startEdit={requestEdit}
             openNewDraft={requestNewDraft}
+            onConvertClipboard={(content, html) =>
+              guardUnsaved(() => {
+                setView({ kind: "all" });
+                editor.openNewDraft(content, html);
+              })
+            }
             openExport={openExport}
             setContextMenu={setContextMenu}
             handleSoftDelete={handleSoftDelete}
@@ -612,13 +723,15 @@ export function StudioView() {
             setNotice={setNotice}
           />
 
-          <StudioEditor
-            editor={editor}
-            selectedPhrase={selectedPhrase}
-            handleSoftDelete={handleSoftDelete}
-            setError={setError}
-            setNotice={setNotice}
-          />
+          {!wideView && (
+            <StudioEditor
+              editor={editor}
+              selectedPhrase={selectedPhrase}
+              handleSoftDelete={handleSoftDelete}
+              setError={setError}
+              setNotice={setNotice}
+            />
+          )}
         </div>
       )}
 
@@ -629,9 +742,22 @@ export function StudioView() {
         />
       )}
 
-      {showCsv && (
+      <input
+        ref={importInputRef}
+        type="file"
+        accept=".csv,.mee,.meetin,.ahk,.txt,.json"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void handleImportFile(file);
+        }}
+      />
+
+      {csvImport && (
         <CsvImportModal
-          onClose={() => setShowCsv(false)}
+          initialFile={csvImport.file}
+          onClose={() => setCsvImport(null)}
           onImported={() => void loadAll()}
         />
       )}

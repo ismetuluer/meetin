@@ -1,5 +1,25 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.16] - 2026-11-28
+
+### Eklendi
+- Silinen ifadeler için bildirimde "Geri al" düğmesi: ifade(ler) çöp kutusundan hemen geri gelir.
+- Ayarlar › Maskot'ta "Tam ekranda gizle" anahtarı. Varsayılan kapalı: maskot tam ekran uygulamaların da üstünde kalır.
+- Komut paletinde (Ctrl+K) "İçe aktar…" ve "Dışa aktar…".
+
+### Değişti
+- Üst çubuktaki "Etkin" yazısı aç/kapa anahtarı oldu; duraklatınca ve sürdürünce kısa bildirim çıkar.
+- Ayarlar her zaman Genel sayfasıyla açılır. Güncelleme ve Dil, Genel sayfasına taşındı; dil tek seçimle değişir.
+- Maskot sayfasındaki "Göster / Gizle" ve "Potayı Aç / Kapat" düğmeleri, durumu gösteren anahtarlar oldu.
+- İçe aktarma tek "İçe aktar…" girişinden yapılır; biçim dosyadan anlaşılır (.csv, .mee, .meetin, .ahk, .txt, .json).
+- Pano Geçmişi, İstatistik ve Çöp Kutusu pencerenin tüm genişliğini kullanır.
+- Pano Geçmişi satırındaki düğmeler üzerine gelince çıkar; üç harf düğmesi tek "Aa" menüsünde toplandı.
+- Pencere daralınca kenar çubuğu kendiliğinden daralır, genişleyince eski haline döner.
+- "Ayar kaydedildi" bildirimi sayfayı aşağı itmez, kısa süre sonra kaybolur.
+
+### Düzeltildi
+- Ana pencere açılışta ekranın çalışma alanına sığar; görev çubuğunun arkasına taşmaz.
+
 ## [1.5.15] - 2026-11-28
 
 ### Değişti

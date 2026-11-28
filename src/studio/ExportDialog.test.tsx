@@ -52,7 +52,8 @@ describe("tek dışa aktarma penceresi (R3.4)", () => {
     }
     expect(studioSource).not.toContain("handleExportSubset");
     expect(studioSource).not.toContain("showListExportMenu");
-    expect(studioSource.match(/t\("export\.menuEntry"\)/g)?.length).toBe(2);
+    // Üst menü, liste menüsü ve komut paleti (R4.4): hepsi aynı pencereyi açar
+    expect(studioSource.match(/t\("export\.menuEntry"\)/g)?.length).toBe(3);
     expect(settingsSource).toContain('t("export.menuEntry")');
   });
 });

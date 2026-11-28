@@ -44,6 +44,7 @@ pub struct AppSettingsDto {
     pub sound_throw: bool,
     pub sound_impact: bool,
     pub auto_check_updates: bool,
+    pub mascot_hide_fullscreen: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -158,7 +159,42 @@ pub(crate) fn get_app_settings(state: State<'_, AppState>) -> Result<AppSettings
         sound_throw,
         sound_impact,
         auto_check_updates,
+        mascot_hide_fullscreen: state
+            .mascot
+            .hide_in_fullscreen
+            .load(AtomicOrdering::Relaxed),
     })
+}
+
+const MASCOT_HIDE_FULLSCREEN_KEY: &str = "mascot_hide_fullscreen";
+
+/// "Tam ekranda gizle" ayarı (R4.4); kayıt yoksa kapalı: maskot hep en üstte (§1, §3).
+pub(crate) fn read_mascot_hide_fullscreen(storage: &crate::db::Storage) -> bool {
+    storage
+        .get_setting(MASCOT_HIDE_FULLSCREEN_KEY)
+        .ok()
+        .flatten()
+        .map(|v| v == "true")
+        .unwrap_or(false)
+}
+
+#[tauri::command]
+pub(crate) fn set_mascot_hide_fullscreen(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<bool, String> {
+    state
+        .storage
+        .set_setting(
+            MASCOT_HIDE_FULLSCREEN_KEY,
+            if enabled { "true" } else { "false" },
+        )
+        .map_err(|e| e.to_string())?;
+    state
+        .mascot
+        .hide_in_fullscreen
+        .store(enabled, AtomicOrdering::Relaxed);
+    Ok(enabled)
 }
 
 #[tauri::command]
@@ -336,5 +372,19 @@ mod tests {
         assert_eq!(normalize_language_code("english"), "tr");
         assert_eq!(normalize_language_code(""), "tr");
         assert_eq!(normalize_language_code("de-DE"), "tr");
+    }
+
+    #[test]
+    fn mascot_hide_fullscreen_defaults_off_and_persists() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = crate::db::Storage::open(&dir.path().join("meetin.db")).unwrap();
+        assert!(
+            !read_mascot_hide_fullscreen(&storage),
+            "varsayılan: maskot hep en üstte"
+        );
+        storage
+            .set_setting(MASCOT_HIDE_FULLSCREEN_KEY, "true")
+            .unwrap();
+        assert!(read_mascot_hide_fullscreen(&storage));
     }
 }

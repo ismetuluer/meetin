@@ -2,9 +2,9 @@
 
 mod commands;
 pub mod db;
-mod instance;
 pub mod hook;
 pub mod inject;
+mod instance;
 pub mod io;
 pub mod logging;
 mod webview2;
@@ -257,6 +257,10 @@ pub fn run() {
     let (hook_controller, hook_starter) = hook::create_controller(Arc::clone(&storage));
     let bubble_state = Arc::new(BubbleState::default());
     let mascot_state = Arc::new(MascotWindowState::default());
+    mascot_state.hide_in_fullscreen.store(
+        commands::settings::read_mascot_hide_fullscreen(&storage),
+        std::sync::atomic::Ordering::Relaxed,
+    );
     let hoop_state = Arc::new(HoopState::default());
     let shortcuts_init: ShortcutConfigDto = storage
         .get_setting("shortcuts_config")
@@ -456,6 +460,8 @@ pub fn run() {
                 mascot::apply_no_activate(&hoop_win, true);
             }
             mascot::restore_saved_position(app.handle(), &storage);
+            // Ana pencere açılışta ekranın çalışma alanına sığdırılır (R4.4)
+            tray::fit_main_window_to_work_area(app.handle());
             backdrop::sync_app_windows(app.handle(), theme::read_system_theme().dark);
             mascot::start_environment_watcher(app.handle().clone());
             theme::start_theme_watcher(app.handle().clone());
@@ -517,6 +523,7 @@ pub fn run() {
             commands::engine::set_suggest_enabled,
             commands::engine::set_shift_f3_enabled,
             commands::settings::set_abbr_suggest_mode,
+            commands::settings::set_mascot_hide_fullscreen,
             commands::clipboard::set_clipboard_prefs,
             commands::engine::list_running_apps,
             commands::clipboard::transform_clipboard_text,
@@ -555,6 +562,7 @@ pub fn run() {
             commands::mascot::get_mascot_monitor_layout,
             commands::mascot::save_mascot_position,
             commands::mascot::toggle_mascot_visible,
+            commands::mascot::get_mascot_toggle_state,
             commands::mascot::open_studio_window,
             commands::mascot::toggle_studio_window,
             commands::mascot::open_studio_with_draft,

@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import { formatRelativeDate } from "./studioHelpers";
@@ -9,13 +9,31 @@ type SetMessage = Dispatch<SetStateAction<string | null>>;
 
 interface ClipboardListProps {
   items: ClipboardHistoryRecord[];
-  openNewDraft: (prefillContent?: string, prefillHtml?: string | null) => void;
+  /** "İfadeye çevir": Tüm İfadeler'e geçip panodaki metinle yeni taslak açar */
+  onConvert: (content: string, html: string | null) => void;
   setError: SetMessage;
   setNotice: SetMessage;
 }
 
 /** Pano geçmişi görünümü: ifadeye çevirme ve harf dönüşümüyle kopyalama. */
-export function ClipboardList({ items, openNewDraft, setError, setNotice }: ClipboardListProps) {
+export function ClipboardList({ items, onConvert, setError, setNotice }: ClipboardListProps) {
+  const [caseMenuId, setCaseMenuId] = useState<number | null>(null);
+
+  // Açık harf menüsü dışarı tıklama ya da Esc ile kapanır
+  useEffect(() => {
+    if (caseMenuId === null) return;
+    const close = () => setCaseMenuId(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [caseMenuId]);
+
   async function handleClipboardTransformCopy(
     content: string,
     mode: "original" | "upper" | "lower" | "title",
@@ -44,80 +62,73 @@ export function ClipboardList({ items, openNewDraft, setError, setNotice }: Clip
   return (
     <>
       {items.map((item) => (
-        <div key={item.id} className="phrase-list-row">
+        <div key={item.id} className="phrase-list-row clip-row">
           <div className="row-top-line">
-            <span className="muted small">
-              {formatRelativeDate(item.copied_at)}
-            </span>
-            {item.source_process && (
-              <span className="tag-chip">{item.source_process}</span>
-            )}
-            <button
-              type="button"
-              className="link-btn"
-              style={{ marginLeft: "auto" }}
-              onClick={() =>
-                openNewDraft(item.content, item.content_html)
-              }
-            >
-              {t("studio.convertToPhrase")}
-            </button>
+            <span className="muted small">{formatRelativeDate(item.copied_at)}</span>
+            {item.source_process && <span className="tag-chip">{item.source_process}</span>}
+            {/* Düğmeler satırın üzerine gelince ya da odaklanınca görünür (R4.4) */}
+            <div className="clip-actions">
+              <button
+                type="button"
+                className="btn btn-xs"
+                onClick={() =>
+                  void handleClipboardTransformCopy(
+                    item.content,
+                    "original",
+                    t("studio.copyOriginal"),
+                  )
+                }
+              >
+                {t("studio.copyOriginal")}
+              </button>
+              <div className="dropdown-wrap clip-case-wrap">
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  aria-haspopup="menu"
+                  aria-expanded={caseMenuId === item.id}
+                  title={t("studio.copyCaseMenu")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCaseMenuId((id) => (id === item.id ? null : item.id));
+                  }}
+                >
+                  Aa ▾
+                </button>
+                {caseMenuId === item.id && (
+                  <div className="dropdown-menu clip-case-menu" role="menu">
+                    {(
+                      [
+                        ["upper", "studio.copyUpper"],
+                        ["lower", "studio.copyLower"],
+                        ["title", "studio.copyTitle"],
+                      ] as const
+                    ).map(([mode, key]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setCaseMenuId(null);
+                          void handleClipboardTransformCopy(item.content, mode, t(key));
+                        }}
+                      >
+                        {t(key)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-xs"
+                onClick={() => onConvert(item.content, item.content_html)}
+              >
+                {t("studio.convertToPhrase")}
+              </button>
+            </div>
           </div>
-          <div className="row-preview-line">{item.content}</div>
-          <div className="clip-actions-row">
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() =>
-                void handleClipboardTransformCopy(
-                  item.content,
-                  "original",
-                  t("studio.copyOriginal"),
-                )
-              }
-            >
-              {t("studio.copyOriginal")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() =>
-                void handleClipboardTransformCopy(
-                  item.content,
-                  "upper",
-                  t("studio.copyUpper"),
-                )
-              }
-            >
-              {t("studio.copyUpper")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() =>
-                void handleClipboardTransformCopy(
-                  item.content,
-                  "lower",
-                  t("studio.copyLower"),
-                )
-              }
-            >
-              {t("studio.copyLower")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() =>
-                void handleClipboardTransformCopy(
-                  item.content,
-                  "title",
-                  t("studio.copyTitle"),
-                )
-              }
-            >
-              {t("studio.copyTitle")}
-            </button>
-          </div>
+          <div className="row-preview-line clip-preview">{item.content}</div>
         </div>
       ))}
     </>

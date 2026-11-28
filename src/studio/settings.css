@@ -601,3 +601,11 @@ html.has-mica-backdrop .settings-content {
 .accent-controls:disabled * {
   cursor: not-allowed;
 }
+
+/* Genel sayfasındaki alt başlıklar: Güncelleme, Dil (R4.4) */
+.settings-subhead {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--metin-ikincil);
+}

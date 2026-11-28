@@ -3,6 +3,8 @@ import { t } from "../i18n";
 interface StudioBannersProps {
   error: string | null;
   notice: string | null;
+  /** Varsa bildirimde "Geri al" düğmesi çıkar (silme sonrası, R4.4) */
+  onUndo?: () => void;
   availableUpdateVersion: string | null;
   showUpdateBanner: boolean;
   onDismissError: () => void;
@@ -14,6 +16,7 @@ interface StudioBannersProps {
 export function StudioBanners({
   error,
   notice,
+  onUndo,
   availableUpdateVersion,
   showUpdateBanner,
   onDismissError,
@@ -40,7 +43,12 @@ export function StudioBanners({
       <div className="studio-toast-region" role="status" aria-live="polite">
         {notice && (
           <div key={notice} className="studio-toast">
-            {notice}
+            <span>{notice}</span>
+            {onUndo && (
+              <button type="button" className="toast-undo-btn" onClick={onUndo}>
+                {t("studio.undo")}
+              </button>
+            )}
           </div>
         )}
       </div>

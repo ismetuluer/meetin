@@ -156,6 +156,8 @@ export interface AppSettingsDto {
   sound_throw: boolean;
   sound_impact: boolean;
   auto_check_updates: boolean;
+  /** Tam ekran uygulamada maskot gizlensin mi (R4.4, varsayılan kapalı) */
+  mascot_hide_fullscreen: boolean;
 }
 
 export interface BackupFileInfo {
