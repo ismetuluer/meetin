@@ -250,12 +250,34 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Ajan:** Opus (ana oturum; aynı CSS ve metin dosyaları, sırayla).
 - **Yapılan:** `tokens.css`: başlıklar 600, arayüz `strong`/`b` 600 (contenteditable hariç); CSS'teki 700/800 değerleri 600/500 (yalnız basket oyununun skor ve "SÜPER BASKET!" yazısı kaldı). `tr.json`/`en.json`: 80'e yakın etiket cümle düzenine (harf düzeni örnekleri, tuş adları ve özel adlar korundu), arama yazısı "Ara", ünlemler kaldırıldı, kullanılmayan 3 anahtar silindi. Yeni `src/design/Icon.tsx` (plus, arrowLeft, check; 16 px, 1.5 çizgi), 11 yerde yazı karakterinin yerine. `.link-btn` ve `.badge` nötr, `.rule-kind` metin rengi; Görünüm önizlemesi düz zemin; koyu tema yedek vurgusu #60cdff. `.abbr-chip` tuş görünümü `tokens.css`'e taşındı (ada penceresi studio.css yüklemiyordu), seçili satırda nötr; ada sonuç listesi ve "Tab" işareti aynı aileden. Ada önizlemesinde içerikle aynı açıklama gizlenir. Ayarlar'da sürüm yüklenmeden "v1.1.0" yazan yedek değer kaldırıldı. **Test:** `tsc` temiz · Vitest 149 (yeni `r45Unslop.test.ts`: kalınlık taraması, cümle düzeni, ünlem, simge karakterleri, nötr renkler, gradyan/mor, tuş görünümü, ada tekrarı) · gerçek uygulamada (dev): Studio, Ayarlar › Genel ve Görünüm, ada. Öneri olarak bırakılan: Studio listesinde de açıklama içerikle aynıysa ikinci satır tekrar ediyor.
 
-### [ ] R4.6 · Kısaltmalar bir süre sonra genişlemiyor (arkadaş günlüğü, v1.5.7) — v1.5.18
+### [x] R4.6 · Kısaltmalar bir süre sonra genişlemiyor (arkadaş günlüğü, v1.5.7) — v1.5.18
 
 - **Kaynak:** Saul'un arkadaşının günlüğü: kısaltmalar bir süre sonra genişlemiyor, yeniden başlatınca düzeliyor (Saul: "kısaltmalar genişlemiyor"). Günlükte onlarca `hook.stalled` → `hook.reinstalled ok=true`, ardından aynı düşüş tekrar; sık `app.previous_session_unclean` (zorla kapatma).
 - **Şüphe:** Odak değişince `meetin-focus` iş parçacığı UIA ile "parola kutusu mu" diye sorar; sonuç gelene kadar durum `Unknown` ve kanca her tuşu geçirir. Yanıt vermeyen bir programda UIA çağrısı uzun süre ya da hiç dönmezse durum `Unknown`'da kalır, genişletme yeniden başlatmaya kadar durur.
 - **Yapılacaklar:** (1) Teşhis günlüğü (tuş içermez): odak sorgusu süresi ve takılması, genişletmenin neden atlandığı (sayaçlar `hook.stats`'a). (2) UIA zaman sınırı (`IUIAutomation2` bağlantı/işlem süresi); `Unknown` belirli bir süreyi aşarsa `Normal` sayılır (genişletme anındaki ikinci parola denetimi sürer). (3) Takılan sorgu yeni iş parçacığıyla aşılır. (4) Nöbetçinin yanlış alarmları (kilit ekranı, güvenli masaüstü) ayıklanır. (5) Arkadaştan v1.5.18 ile yeni günlük.
 - **Ajan:** Opus (kanca, UIA). **Test:** Oto: zaman aşımı durum makinesi · Elle: yanıt vermeyen pencere benzetimiyle.
+- **Yapılan (Opus):**
+  - **Teşhis doğrulandı.** Gerçekten donan pencereyle (UI iş parçacığı yerel `Sleep`, `Responding=False`) v1.5.17'de "zqx" Not Defteri'nde hiç genişlemedi; v1.5.18 geliştirme sürümünde genişledi.
+  - **Odak sorgusu süre sınırlı.** `hook/probe.rs` `TimedProbe` sorguyu ayrı iş parçacığında yapar:
+    - Süre 500 ms (genişletme anında 400 ms).
+    - Takılan iş parçacığı bırakılır; en çok 4 takılı iş parçacığı tutulur.
+    - Kurulum (COM, UIA) süreye sayılmaz; ayrı 3 sn sınırı var.
+    - `IUIAutomation2` bağlantı ve işlem süreleri 1 sn / 2 sn.
+  - **Süre dolunca odak durumu.** Durum o odak için `Unknown` kalır (tuşa dokunulmaz). Geç yanıt gelir ve odak değişmemişse uygulanır; yavaş açılan parola kutusu da sonradan tanınır. Takılı iş parçacığı sınırında eski kural geçerli: bilinmiyorsa parola değil.
+  - **Meetin'in kendi penceresi sorulmaz.** Arayüzünde parola alanı yok; açılışta meşgulken yanlış süre aşımı yazılıyordu.
+  - **Nöbetçi düzeltmesi.** Giriş güvenli masaüstündeyse (kilit, UAC) "düşme" sayılmaz.
+  - **Yapıştırma.** Ctrl+V basış/bırakış ayrı gönderilir, arada 30 ms. Donmuş program varken Not Defteri'nde her seferinde çıkan "v", 4 denemede 1'e indi.
+  - **Günlük (yalnız sayı).**
+    - `uia.timeout`: dakikada en çok bir.
+    - `clipboard.not_rendered`: hedef panoyu okumadı.
+    - `hook.health`: 30 dakikada bir.
+    - `hook.stats` ek alanları: `uia_timeouts`, `uia_stuck`, `unknown_focus_skips`, `reinstalls`.
+    - Program adı yazılmaz.
+  - **Otomatik test:** 6 probe testi; cargo 128 + 2 + 7, clippy `-D warnings` temiz.
+- **Kalan:**
+  - Donmuş program varken pano yoluyla yapıştırmada ara sıra "v" ya da boş sonuç; kısa düz metin (SendInput) yolu etkilenmez. Neden henüz bilinmiyor (hedef V'yi işlerken Ctrl bırakılmış görünüyor). Arkadaşın v1.5.18 günlüğündeki `clipboard.not_rendered` sayısına göre ele alınacak.
+  - Chromium tabanlı programlarda (Claude, tarayıcılar) erişilebilirlik ağacı ilk istekte kurulduğu için ilk sorgu 500 ms'yi aşabiliyor; `uia.timeout` bir kez yazılır, geç yanıt uygulanır.
+  - Arkadaştan v1.5.18 ile yeni günlük istenecek.
 
 ### [ ] R4.7 · Küçük istekler — v1.5.19
 

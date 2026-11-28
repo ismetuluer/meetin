@@ -423,7 +423,8 @@ mod win_clip {
 
     /// Hedef program panoyu okuyana (ve kısa bir sessizlik olana) kadar bekler.
     fn wait_for_render() {
-        let mut wait = RenderWait::new(Instant::now());
+        let started = Instant::now();
+        let mut wait = RenderWait::new(started);
         let mut seen = 0u32;
         let mut guard = pending_lock();
         loop {
@@ -441,6 +442,17 @@ mod win_clip {
                 .unwrap_or_else(|e| e.into_inner().0);
         }
         guard.take();
+        if seen == 0 {
+            // Hedef yapıştırma tuşuna rağmen panoyu okumadı: metin yazılmadı (R4.6 teşhisi).
+            crate::logging::event(
+                crate::logging::Level::Warn,
+                "clipboard.not_rendered",
+                &[(
+                    "waited_ms",
+                    crate::logging::Field::Num(started.elapsed().as_millis() as i64),
+                )],
+            );
+        }
     }
 
     fn register_format(name: &str) -> u32 {
@@ -503,6 +515,9 @@ mod win_clip {
         Ok(())
     }
 
+    /// Yapıştırma kısayolunda tuşların basılı tutulma süresi.
+    const PASTE_KEY_HOLD: Duration = Duration::from_millis(30);
+
     pub fn send_paste_keys(shortcut: PasteShortcut) -> Result<(), InjectError> {
         let vk_v = VIRTUAL_KEY(0x56); // 'V'
         let scan_ctrl = unsafe { MapVirtualKeyW(VK_CONTROL.0 as u32, MAPVK_VK_TO_VSC) as u16 };
@@ -522,20 +537,27 @@ mod win_clip {
             },
         };
 
-        let mut inputs = Vec::with_capacity(6);
-        inputs.push(make_key(VK_CONTROL, scan_ctrl, Default::default()));
+        // Basışlar ve bırakışlar ayrı gönderilir, arada kısa bekleme (R4.6): hepsi tek
+        // seferde gönderilince, yanıt vermeyen bir program sistemi yavaşlattığında hedef
+        // V'yi işlerken Ctrl çoktan bırakılmış oluyor ve yapıştırma yerine "v" yazılıyordu.
+        let mut down = Vec::with_capacity(3);
+        down.push(make_key(VK_CONTROL, scan_ctrl, Default::default()));
         if shortcut == PasteShortcut::CtrlShiftV {
-            inputs.push(make_key(VK_SHIFT, scan_shift, Default::default()));
+            down.push(make_key(VK_SHIFT, scan_shift, Default::default()));
         }
-        inputs.push(make_key(vk_v, scan_v, Default::default()));
-        inputs.push(make_key(vk_v, scan_v, KEYEVENTF_KEYUP));
+        down.push(make_key(vk_v, scan_v, Default::default()));
+        let mut up = Vec::with_capacity(3);
+        up.push(make_key(vk_v, scan_v, KEYEVENTF_KEYUP));
         if shortcut == PasteShortcut::CtrlShiftV {
-            inputs.push(make_key(VK_SHIFT, scan_shift, KEYEVENTF_KEYUP));
+            up.push(make_key(VK_SHIFT, scan_shift, KEYEVENTF_KEYUP));
         }
-        inputs.push(make_key(VK_CONTROL, scan_ctrl, KEYEVENTF_KEYUP));
+        up.push(make_key(VK_CONTROL, scan_ctrl, KEYEVENTF_KEYUP));
 
-        let sent = unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) };
-        if sent as usize != inputs.len() {
+        let sent_down = unsafe { SendInput(&down, size_of::<INPUT>() as i32) };
+        thread::sleep(PASTE_KEY_HOLD);
+        // Basış eksik gittiyse de bırakışlar gönderilir: Ctrl basılı kalmasın.
+        let sent_up = unsafe { SendInput(&up, size_of::<INPUT>() as i32) };
+        if sent_down as usize != down.len() || sent_up as usize != up.len() {
             return Err(InjectError::Win32(
                 "Yapıştırma tuşu gönderilemedi".to_string(),
             ));

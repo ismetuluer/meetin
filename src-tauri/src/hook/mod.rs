@@ -9,6 +9,7 @@
 pub mod buffer;
 pub mod focus;
 pub mod gate;
+pub mod probe;
 mod proc_cache;
 pub mod watchdog;
 
@@ -38,6 +39,14 @@ pub struct HookStats {
     pub calls: u64,
     pub slow_calls: u64,
     pub max_micros: u64,
+    /// Parola sorgusu süre aşımı (UIA yanıt vermedi; genişletme sürdü, R4.6).
+    pub uia_timeouts: u64,
+    /// Bırakılmış ve hâlâ takılı parola sorgusu iş parçacığı.
+    pub uia_stuck: u32,
+    /// Odak sorgusu bitmeden gelen ve dokunulmadan geçirilen tuşlar.
+    pub unknown_focus_skips: u64,
+    /// Kancanın yeniden kurulma sayısı.
+    pub reinstalls: u64,
 }
 
 /// Kapanışta günlüğe yazılmak üzere kanca istatistiği.
@@ -702,10 +711,16 @@ mod win_impl {
     use super::focus::FocusState;
     use super::*;
     use std::sync::atomic::{AtomicU32, AtomicU64};
+    use std::time::Duration;
+    use windows::core::Interface;
     use windows::core::PWSTR;
     use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::System::Com::{
         CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+    };
+    use windows::Win32::System::StationsAndDesktops::{
+        CloseDesktop, GetUserObjectInformationW, OpenInputDesktop, DESKTOP_CONTROL_FLAGS,
+        DESKTOP_READOBJECTS, UOI_NAME,
     };
     use windows::Win32::System::SystemInformation::GetTickCount;
     use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -714,8 +729,8 @@ mod win_impl {
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::UI::Accessibility::{
-        CUIAutomation, IUIAutomation, SetWinEventHook, UIA_IsPasswordPropertyId, UnhookWinEvent,
-        HWINEVENTHOOK,
+        CUIAutomation, IUIAutomation, IUIAutomation2, SetWinEventHook, UIA_IsPasswordPropertyId,
+        UnhookWinEvent, HWINEVENTHOOK,
     };
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, GetKeyState, GetKeyboardLayout, GetLastInputInfo, ToUnicodeEx,
@@ -774,6 +789,7 @@ mod win_impl {
     fn run_hook_watchdog() {
         let own_elevated = crate::windows::startup::is_current_process_elevated();
         let mut detector = super::watchdog::StallDetector::new();
+        let mut last_snapshot = unsafe { GetTickCount() };
         loop {
             thread::sleep(std::time::Duration::from_secs(2));
             let mut info = LASTINPUTINFO {
@@ -788,9 +804,11 @@ mod win_impl {
             let gap = info.dwTime.wrapping_sub(last_hook) as i32;
             // Yönetici yetkili pencereye giden girişi Windows kancamıza hiç göstermez (UIPI);
             // o durum düşme sayılmaz. Yetki denetimi yalnız şüphe varken yapılır.
+            // Kilit ekranı, UAC ve Ctrl+Alt+Del güvenli masaüstündedir; oradaki giriş de
+            // kancaya hiç gelmez (R4.6: günlükte 5 dakikalık yanlış "düşme" kayıtları).
             let observable = gap <= super::watchdog::STALL_GAP_MS as i32
-                || own_elevated
-                || !crate::windows::mascot::foreground_is_elevated();
+                || (input_desktop_is_default()
+                    && (own_elevated || !crate::windows::mascot::foreground_is_elevated()));
             if detector.observe(info.dwTime, last_hook, now, observable) {
                 let tid = HOOK_THREAD_ID.load(Ordering::Relaxed);
                 let posted = tid != 0
@@ -798,14 +816,26 @@ mod win_impl {
                         PostThreadMessageW(tid, WM_MEETIN_REINSTALL_HOOKS, WPARAM(0), LPARAM(0))
                     }
                     .is_ok();
+                // Günlüğe program adı yazılmaz (yalnız sayı ve mantıksal değer, logging.rs).
                 crate::logging::event(
                     crate::logging::Level::Warn,
                     "hook.stalled",
                     &[
                         ("unseen_ms", crate::logging::Field::Num(i64::from(gap))),
                         ("reinstall_posted", crate::logging::Field::Bool(posted)),
+                        (
+                            "foreground_elevated",
+                            crate::logging::Field::Bool(
+                                crate::windows::mascot::foreground_is_elevated(),
+                            ),
+                        ),
                     ],
                 );
+            }
+            // Zorla kapatılan oturumlarda kapanış istatistiği kaybolmasın: düzenli özet (R4.6)
+            if now.wrapping_sub(last_snapshot) >= STATS_SNAPSHOT_MS {
+                last_snapshot = now;
+                log_stats_snapshot("hook.health");
             }
         }
     }
@@ -845,6 +875,7 @@ mod win_impl {
                 if msg.hwnd.0.is_null() && msg.message == WM_MEETIN_REINSTALL_HOOKS {
                     remove_input_hooks(input_hooks);
                     input_hooks = install_input_hooks();
+                    REINSTALLS.fetch_add(1, Ordering::Relaxed);
                     crate::logging::event(
                         crate::logging::Level::Info,
                         "hook.reinstalled",
@@ -888,10 +919,6 @@ mod win_impl {
     /// Odaklanan denetimin parola kutusu olup olmadığını sorgulayan döngü.
     /// UIA nesnesi bir kez oluşturulur; birikmiş istekler tek sorguda birleştirilir.
     pub fn run_focus_loop(rx: mpsc::Receiver<()>) {
-        let uia: Option<IUIAutomation> = unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok()
-        };
         while rx.recv().is_ok() {
             while rx.try_recv().is_ok() {}
             let Some(shared) = HOOK_SHARED.get() else {
@@ -901,20 +928,195 @@ mod win_impl {
             // OpenProcess/QueryFullProcessImageNameW çalışmasın (R1.6, < 1 ms hedefi).
             let _ = active_window_info();
             let generation = shared.focus.current_generation();
-            let result = FocusState::from_query(uia.as_ref().and_then(query_is_password));
-            if shared.focus.resolve(generation, result) && result == FocusState::Password {
-                if let Ok(mut st) = shared.state.lock() {
-                    st.buffer.clear();
-                    st.last_expansion = None;
-                    st.active_suggestions.clear();
-                    st.active_suggest_typed.clear();
+            // Meetin'in kendi arayüzünde parola alanı yok; açılışta meşgul olan kendi
+            // penceremize UIA ile sorulursa yanlış "süre doldu" kaydı düşerdi (R4.6).
+            if foreground_is_own_process() {
+                apply_focus_result(shared, generation, FocusState::Normal);
+                continue;
+            }
+            // Sorgu süre sınırlı (R4.6). Önceden yanıt vermeyen bir programda bu iş parçacığı
+            // takılıyor, sonraki odak değişimleri hiç işlenmiyor, durum `Unknown`'da kalıyor
+            // ve kanca her tuşu geçiriyordu: genişletme her yerde duruyordu.
+            // Süre dolarsa durum bu odak için `Unknown` kalır (güvenli: tuşa dokunulmaz);
+            // geç yanıt gelir ve odak değişmemişse o uygulanır. Odak değişince yeni sorgu
+            // yeni iş parçacığında yapılır.
+            let late: super::probe::LateReply<bool> = Box::new(move |v| {
+                if let Some(shared) = HOOK_SHARED.get() {
+                    apply_focus_result(shared, generation, FocusState::from_query(v));
                 }
-                let _ = shared.tx.send(WorkerJob::SuggestionsChanged {
-                    items: Vec::new(),
-                    check_password: false,
-                });
+            });
+            match probe_password(FOCUS_PROBE_TIMEOUT, Some(late)) {
+                super::probe::ProbeOutcome::Answered(v) => {
+                    apply_focus_result(shared, generation, FocusState::from_query(v));
+                }
+                super::probe::ProbeOutcome::TimedOut => {
+                    // Takılı iş parçacığı sınırında geç yanıt da gelmez: eski kural, bilinmiyorsa
+                    // parola değil (`from_query(None)`).
+                    if password_probe().abandoned_alive() >= super::probe::MAX_ABANDONED {
+                        apply_focus_result(shared, generation, FocusState::Normal);
+                    }
+                }
             }
         }
+    }
+
+    /// Ön plandaki pencere Meetin'in kendisine mi ait?
+    fn foreground_is_own_process() -> bool {
+        // SAFETY: yalnız tanıtıcı ve PID okunur; pencereye ileti gönderilmez.
+        unsafe {
+            let hwnd = GetForegroundWindow();
+            if hwnd.0.is_null() {
+                return false;
+            }
+            let mut pid: u32 = 0;
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+            pid == std::process::id()
+        }
+    }
+
+    /// Odak sorgusu sonucunu yazar; parola kutusuysa bellekteki arabelleği temizler.
+    fn apply_focus_result(shared: &HookShared, generation: u64, result: FocusState) {
+        if shared.focus.resolve(generation, result) && result == FocusState::Password {
+            if let Ok(mut st) = shared.state.lock() {
+                st.buffer.clear();
+                st.last_expansion = None;
+                st.active_suggestions.clear();
+                st.active_suggest_typed.clear();
+            }
+            let _ = shared.tx.send(WorkerJob::SuggestionsChanged {
+                items: Vec::new(),
+                check_password: false,
+            });
+        }
+    }
+
+    /// Parola sorgusunun bekleme sınırları (R4.6).
+    const FOCUS_PROBE_TIMEOUT: Duration = Duration::from_millis(500);
+    const EXPAND_PROBE_TIMEOUT: Duration = Duration::from_millis(400);
+    /// UIA'nın kendi zaman sınırları: takılan iş parçacığı kendiliğinden toparlansın.
+    const UIA_CONNECTION_TIMEOUT_MS: u32 = 1_000;
+    const UIA_TRANSACTION_TIMEOUT_MS: u32 = 2_000;
+    /// Sağlık özetinin günlüğe yazılma aralığı.
+    const STATS_SNAPSHOT_MS: u32 = 30 * 60 * 1_000;
+    /// Süre aşımı kaydının en sık yazılma aralığı.
+    const PROBE_LOG_INTERVAL_MS: u32 = 60_000;
+
+    static PASSWORD_PROBE: OnceLock<super::probe::TimedProbe<bool>> = OnceLock::new();
+    static LAST_PROBE_LOG: AtomicU32 = AtomicU32::new(0);
+    static REINSTALLS: AtomicU64 = AtomicU64::new(0);
+    static UNKNOWN_FOCUS_SKIPS: AtomicU64 = AtomicU64::new(0);
+
+    fn password_probe() -> &'static super::probe::TimedProbe<bool> {
+        PASSWORD_PROBE.get_or_init(|| {
+            super::probe::TimedProbe::new("meetin-uia", || {
+                // Her sorgu iş parçacığı kendi COM ve UIA nesnesini kurar.
+                let uia: Option<IUIAutomation> = unsafe {
+                    let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+                    CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok()
+                };
+                if let Some(u2) = uia.as_ref().and_then(|u| u.cast::<IUIAutomation2>().ok()) {
+                    // SAFETY: geçerli UIA nesnesi; yalnız zaman sınırı ayarlanır.
+                    unsafe {
+                        let _ = u2.SetConnectionTimeout(UIA_CONNECTION_TIMEOUT_MS);
+                        let _ = u2.SetTransactionTimeout(UIA_TRANSACTION_TIMEOUT_MS);
+                    }
+                }
+                Box::new(move || uia.as_ref().and_then(query_is_password))
+            })
+        })
+    }
+
+    /// Odaktaki denetim parola kutusu mu? Süre dolduğunda en çok dakikada bir günlüğe
+    /// yazılır; `late` verilirse geç gelen yanıt ona iletilir.
+    fn probe_password(
+        timeout: Duration,
+        late: Option<super::probe::LateReply<bool>>,
+    ) -> super::probe::ProbeOutcome<bool> {
+        let probe = password_probe();
+        let outcome = probe.query_with_late(timeout, late);
+        match outcome {
+            super::probe::ProbeOutcome::Answered(_) => {}
+            super::probe::ProbeOutcome::TimedOut => {
+                let now = unsafe { GetTickCount() };
+                let last = LAST_PROBE_LOG.load(Ordering::Relaxed);
+                if last == 0 || now.wrapping_sub(last) >= PROBE_LOG_INTERVAL_MS {
+                    LAST_PROBE_LOG.store(now.max(1), Ordering::Relaxed);
+                    crate::logging::event(
+                        crate::logging::Level::Warn,
+                        "uia.timeout",
+                        &[
+                            ("total", crate::logging::Field::Num(probe.timeouts() as i64)),
+                            (
+                                "stuck_threads",
+                                crate::logging::Field::Num(i64::from(probe.abandoned_alive())),
+                            ),
+                        ],
+                    );
+                }
+            }
+        }
+        outcome
+    }
+
+    /// Giriş, kullanıcının normal masaüstünde mi? Kilit ekranı, UAC ve Ctrl+Alt+Del
+    /// güvenli masaüstündedir: oraya açılamaz ya da adı "Default" değildir.
+    fn input_desktop_is_default() -> bool {
+        // SAFETY: tanıtıcı yalnız burada açılır ve kapatılır; ad tamponu yeterli boyutta.
+        unsafe {
+            let Ok(desk) = OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS)
+            else {
+                return false;
+            };
+            let mut name = [0u16; 64];
+            let mut needed = 0u32;
+            let ok = GetUserObjectInformationW(
+                windows::Win32::Foundation::HANDLE(desk.0),
+                UOI_NAME,
+                Some(name.as_mut_ptr().cast()),
+                (name.len() * 2) as u32,
+                Some(&mut needed),
+            )
+            .is_ok();
+            let _ = CloseDesktop(desk);
+            if !ok {
+                return true;
+            }
+            let len = name.iter().position(|&c| c == 0).unwrap_or(name.len());
+            String::from_utf16_lossy(&name[..len]).eq_ignore_ascii_case("Default")
+        }
+    }
+
+    /// Sağlık özetini günlüğe yazar (yalnız sayılar).
+    fn log_stats_snapshot(event: &'static str) {
+        let hs = stats();
+        crate::logging::event(
+            crate::logging::Level::Info,
+            event,
+            &[
+                ("calls", crate::logging::Field::Num(hs.calls as i64)),
+                (
+                    "slow_over_1ms",
+                    crate::logging::Field::Num(hs.slow_calls as i64),
+                ),
+                ("max_us", crate::logging::Field::Num(hs.max_micros as i64)),
+                (
+                    "uia_timeouts",
+                    crate::logging::Field::Num(hs.uia_timeouts as i64),
+                ),
+                (
+                    "uia_stuck",
+                    crate::logging::Field::Num(i64::from(hs.uia_stuck)),
+                ),
+                (
+                    "unknown_focus_skips",
+                    crate::logging::Field::Num(hs.unknown_focus_skips as i64),
+                ),
+                (
+                    "reinstalls",
+                    crate::logging::Field::Num(hs.reinstalls as i64),
+                ),
+            ],
+        );
     }
 
     fn query_is_password(uia: &IUIAutomation) -> Option<bool> {
@@ -1004,10 +1206,18 @@ mod win_impl {
     static MAX_MICROS: AtomicU64 = AtomicU64::new(0);
 
     pub fn stats() -> super::HookStats {
+        let (uia_timeouts, uia_stuck) = PASSWORD_PROBE
+            .get()
+            .map(|p| (p.timeouts(), p.abandoned_alive()))
+            .unwrap_or((0, 0));
         super::HookStats {
             calls: CALLS.load(Ordering::Relaxed),
             slow_calls: SLOW_CALLS.load(Ordering::Relaxed),
             max_micros: MAX_MICROS.load(Ordering::Relaxed),
+            uia_timeouts,
+            uia_stuck,
+            unknown_focus_skips: UNKNOWN_FOCUS_SKIPS.load(Ordering::Relaxed),
+            reinstalls: REINSTALLS.load(Ordering::Relaxed),
         }
     }
 
@@ -1035,25 +1245,12 @@ mod win_impl {
     const PASS: LRESULT = LRESULT(isize::MIN);
 
     /// Odaklanılan denetimin parola kutusu olup olmadığını UI Automation ile kontrol eder (§7.4).
+    /// Sorgu ayrı, süre sınırlı iş parçacığında yapılır (R4.6): yanıt vermeyen bir program
+    /// genişletme iş parçacığını kilitleyemez. Bilinmiyorsa (başarısız ya da süre doldu)
+    /// parola sayılmaz; odak sorgusundaki `from_query(None)` kuralıyla aynı.
     pub fn is_focused_control_password() -> bool {
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            let Ok(uia): Result<IUIAutomation, _> =
-                CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
-            else {
-                return false;
-            };
-            let Ok(elem) = uia.GetFocusedElement() else {
-                return false;
-            };
-            if let Ok(val) = elem.GetCurrentPropertyValue(UIA_IsPasswordPropertyId) {
-                // VARIANT boolean: VT_BOOL (11), boolVal != 0
-                if let Ok(b) = bool::try_from(&val) {
-                    return b;
-                }
-            }
-            false
-        }
+        probe_password(EXPAND_PROBE_TIMEOUT, None)
+            == super::probe::ProbeOutcome::Answered(Some(true))
     }
 
     #[inline]
@@ -1223,7 +1420,11 @@ mod win_impl {
 
         // Parola kutusu ya da henüz sorgulanmamış odak: tuşa hiç dokunma (§7.4 [K]).
         // Arabelleğe alınmaz, tetik yutulmaz, öneri gösterilmez.
-        if shared.focus.state().passes_through() {
+        let focus_state = shared.focus.state();
+        if focus_state.passes_through() {
+            if focus_state == FocusState::Unknown {
+                UNKNOWN_FOCUS_SKIPS.fetch_add(1, Ordering::Relaxed);
+            }
             if let Ok(mut st) = shared.state.try_lock() {
                 st.buffer.clear();
                 st.last_expansion = None;

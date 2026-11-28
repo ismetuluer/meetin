@@ -145,6 +145,13 @@ fn record_shutdown(storage: &Storage) {
             ("calls", logging::Field::Num(hs.calls as i64)),
             ("slow_over_1ms", logging::Field::Num(hs.slow_calls as i64)),
             ("max_us", logging::Field::Num(hs.max_micros as i64)),
+            ("uia_timeouts", logging::Field::Num(hs.uia_timeouts as i64)),
+            ("uia_stuck", logging::Field::Num(i64::from(hs.uia_stuck))),
+            (
+                "unknown_focus_skips",
+                logging::Field::Num(hs.unknown_focus_skips as i64),
+            ),
+            ("reinstalls", logging::Field::Num(hs.reinstalls as i64)),
         ],
     );
     logging::log_exit();
