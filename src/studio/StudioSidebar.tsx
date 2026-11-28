@@ -382,9 +382,15 @@ export function StudioSidebar({
           onClick={onOpenSettings}
         >
           <span className="nav-label">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-              <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M8 2V3.4M8 12.6V14M2 8H3.4M12.6 8H14M3.8 3.8L4.8 4.8M11.2 11.2L12.2 12.2M12.2 3.8L11.2 4.8M4.8 11.2L3.8 12.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+            {/* Dişli çark (R4.4: eski ışınlı simge güneşe benziyordu) */}
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M6.9 1.8h2.2l.35 1.75 1.3.55 1.5-1 1.55 1.55-1 1.5.55 1.3 1.75.35v2.2l-1.75.35-.55 1.3 1 1.5-1.55 1.55-1.5-1-1.3.55-.35 1.75H6.9l-.35-1.75-1.3-.55-1.5 1-1.55-1.55 1-1.5-.55-1.3L1.8 9.1V6.9l1.75-.35.55-1.3-1-1.5 1.55-1.55 1.5 1 1.3-.55z"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+              />
+              <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
             </svg>
             <span className="nav-text">{t("studio.settingsBtn")}</span>
           </span>

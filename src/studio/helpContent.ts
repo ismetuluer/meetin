@@ -106,11 +106,11 @@ export const HELP_SECTIONS: HelpSection[] = [
     blocks: [
       {
         type: "paragraph",
-        text: "Meetin Türkçe alfabe kurallarına (tr-TR) göre tasarlanmıştır; küçük 'i' her zaman büyük 'İ', küçük 'ı' ise her zaman büyük 'I' olur. Her ifade için üç farklı Büyük/Küçük Harf Uyumu modu seçebilirsiniz:",
+        text: "Meetin Türkçe alfabe kurallarına (tr-TR) göre tasarlanmıştır; küçük 'i' her zaman büyük 'İ', küçük 'ı' ise her zaman büyük 'I' olur. Her ifade için üç farklı Harf Uyumu modu seçebilirsiniz:",
       },
       {
         type: "table",
-        title: "Büyük/Küçük Harf Uyumu modları",
+        title: "Harf Uyumu modları",
         headers: ["Simge", "Mod Adı", "Davranış ve Örnek"],
         rows: [
           [

@@ -8,6 +8,8 @@ import settingsSource from "./SettingsView.tsx?raw";
 import sideViewsSource from "./StudioSideViews.tsx?raw";
 import bannersSource from "./StudioBanners.tsx?raw";
 import csvSource from "./CsvImportModal.tsx?raw";
+import sidebarSource from "./StudioSidebar.tsx?raw";
+import phraseListSource from "./StudioPhraseList.tsx?raw";
 import mascotRs from "../../src-tauri/src/windows/mascot.rs?raw";
 import settingsRs from "../../src-tauri/src/commands/settings.rs?raw";
 import trayRs from "../../src-tauri/src/windows/tray.rs?raw";
@@ -88,6 +90,26 @@ describe("pencere ve düzen (R4.4)", () => {
   it("ana pencere açılışta çalışma alanına sığdırılır", () => {
     expect(trayRs).toContain("fn fit_main_window_to_work_area");
     expect(trayRs).toContain("work_area()");
+  });
+});
+
+describe("dar pencere ve simgeler (R4.4, Saul ekran görüntüsü)", () => {
+  it("düzenleyici dar genişlikte tek sütuna iner, liste sütunu daralır", () => {
+    expect(studioCss).toContain("container-type: inline-size");
+    expect(studioCss).toContain("@container (max-width: 460px)");
+    expect(studioCss).toContain("clamp(240px, 28vw, 360px)");
+    const title = studioCss.slice(studioCss.indexOf(".detail-title-wrap {"));
+    expect(title.slice(0, title.indexOf("}"))).toContain("min-width: 0");
+  });
+
+  it("Ayarlar simgesi dişli, dışa aktarma simgesi kutudan çıkan ok", () => {
+    expect(sidebarSource).not.toContain('r="2.2"');
+    expect(phraseListSource).not.toContain("M8 2.5V10M4.5 6.5L8 10L11.5 6.5M3 13H13");
+    expect(phraseListSource).toContain("M8 10V2.5M5 5.5L8 2.5L11 5.5");
+  });
+
+  it("'Harf Uyumu' kısa adı", () => {
+    expect(tr["settings.nav.case"]).toBe("Harf Uyumu");
   });
 });
 

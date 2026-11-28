@@ -153,7 +153,8 @@ export function StudioPhraseList({
                 }
               >
                 <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M8 2.5V10M4.5 6.5L8 10L11.5 6.5M3 13H13" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  {/* Dışa aktar: kutudan dışarı çıkan ok (indirme okuyla karışmasın, R4.4) */}
+                  <path d="M8 10V2.5M5 5.5L8 2.5L11 5.5M3 8.5V13H13V8.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
             )}

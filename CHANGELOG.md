@@ -17,8 +17,12 @@
 - Pencere daralınca kenar çubuğu kendiliğinden daralır, genişleyince eski haline döner.
 - "Ayar kaydedildi" bildirimi sayfayı aşağı itmez, kısa süre sonra kaybolur.
 
+- "Büyük/Küçük Harf Uyumu" adı kısaldı: "Harf Uyumu".
+- Ayarlar simgesi dişli çark oldu (güneşe benziyordu); dışa aktarma simgesi indirme okuna benzemesin diye kutudan çıkan ok oldu.
+
 ### Düzeltildi
 - Ana pencere açılışta ekranın çalışma alanına sığar; görev çubuğunun arkasına taşmaz.
+- Dar pencerede ifade düzenleyicisinde başlık, düğmeler ve alanlar üst üste binmiyor; alanlar tek sütuna iner, liste sütunu daralır.
 
 ## [1.5.15] - 2026-11-28
 
