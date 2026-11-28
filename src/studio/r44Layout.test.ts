@@ -57,6 +57,12 @@ describe("pencere ve düzen (R4.4)", () => {
   it("Pano, İstatistik ve Çöp Kutusu tam genişlik kullanır", () => {
     expect(viewSource).toContain("is-wide-view");
     expect(studioCss).toContain(".fluent-workspace.is-wide-view");
+    // Düzenleyici gizlenmeden önce kaydedilmemiş değişiklik sorulur
+    expect(viewSource).toContain("if (isWideView(next)) guardRef.current(() => setView(next));");
+    expect(viewSource).toContain("setView={selectView}");
+    // Geniş görünümde "Yeni ifade" düzenleyicinin göründüğü listeye döner
+    expect(viewSource).toContain("onCreatePhrase={() => requestNewDraftVisible()}");
+    expect(viewSource).toMatch(/studio-new-draft[\s\S]{0,200}isWideView\(v\)/);
   });
 
   it("dar pencerede kenar çubuğu kendiliğinden daralır, tercih olarak kaydedilmez", () => {

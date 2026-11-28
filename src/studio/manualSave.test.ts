@@ -28,10 +28,13 @@ describe("elle kaydetme (R4.3, otomatik kayıt iptal)", () => {
 
   it("listeden açma ve yeni taslak kaydedilmemiş değişikliği sorar", () => {
     expect(viewSource).toContain("startEdit={requestEdit}");
-    expect(viewSource).toContain("openNewDraft={requestNewDraft}");
+    expect(viewSource).toContain("openNewDraft={requestNewDraftVisible}");
     expect(viewSource).toContain("<UnsavedChangesDialog");
     // Ada'dan gelen yeni taslak da koruyucudan geçer
     expect(viewSource).toMatch(/studio-new-draft[\s\S]{0,80}guardRef\.current\(/);
+    // "Kaydetme" değişikliği geri alır; taslağı değiştirmeyen geçişte soru tekrar çıkmaz (R4.4)
+    const resolve = editorSource.slice(editorSource.indexOf("async function resolvePendingDiscard"));
+    expect(resolve.slice(0, resolve.indexOf("pending.run()"))).toContain("discardChanges()");
   });
 
   it("kısaltma çakışması sunucu iletisinden okunur", () => {

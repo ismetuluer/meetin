@@ -49,6 +49,11 @@ import "./studio.css";
  * Uzman arayüzü kabuğu (R4.2): sayfa durumu ve klasör/liste işlemleri burada;
  * kitaplık verisi ile düzenleyici döngüsü `useStudioEditor`, görünüm parçaları `Studio*.tsx`.
  */
+/** Pano, İstatistik ve Çöp Kutusu orta ve sağ sütunu birlikte kullanır (R4.4) */
+function isWideView(v: SidebarView): boolean {
+  return v.kind === "clipboard" || v.kind === "stats" || v.kind === "trash";
+}
+
 export function StudioView() {
   const lang = useLanguage();
   const initialPrefs = useMemo(() => loadUiPrefs(), []);
@@ -146,7 +151,6 @@ export function StudioView() {
     startEdit,
     loadAll,
     requestEdit,
-    requestNewDraft,
     guardUnsaved,
   } = editor;
 
@@ -208,6 +212,7 @@ export function StudioView() {
     }>("studio-new-draft", (ev) => {
       guardRef.current(() => {
         setPageMode("studio");
+        setView((v) => (isWideView(v) ? { kind: "all" } : v));
         setError(null);
         setNotice(null);
         setAppRules([]);
@@ -282,7 +287,26 @@ export function StudioView() {
   }, [notice, undoDeleteIds]);
 
   // Pano, istatistik ve çöp kutusu düzenleyici sütununu da kullanır; boş sağ panel kalmaz (R4.4)
-  const wideView = view.kind === "clipboard" || view.kind === "stats" || view.kind === "trash";
+  const wideView = isWideView(view);
+  /** Geniş görünümlerde düzenleyici görünmez; kaydedilmemiş değişiklik varsa önce sorulur (R4.4) */
+  const selectView = useCallback((next: SidebarView) => {
+    if (isWideView(next)) guardRef.current(() => setView(next));
+    else setView(next);
+  }, []);
+  /** Yeni taslak: geniş görünümdeyken (düzenleyici gizli) ifade listesine dönülür (R4.4) */
+  const leaveWideView = useCallback(() => {
+    setView((v) => (isWideView(v) ? { kind: "all" } : v));
+  }, []);
+  const { openNewDraft: editorOpenNewDraft } = editor;
+  const requestNewDraftVisible = useCallback(
+    (prefillContent = "", prefillHtml: string | null = null) => {
+      guardRef.current(() => {
+        leaveWideView();
+        editorOpenNewDraft(prefillContent, prefillHtml);
+      });
+    },
+    [editorOpenNewDraft, leaveWideView],
+  );
 
   const listSelectable =
     view.kind !== "clipboard" && view.kind !== "stats" && view.kind !== "trash";
@@ -511,7 +535,7 @@ export function StudioView() {
     setError(null);
     try {
       const clip = await invoke<string>("read_clipboard_text");
-      requestNewDraft(clip);
+      requestNewDraftVisible(clip);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -528,7 +552,7 @@ export function StudioView() {
       {
         id: "cmd-new",
         label: t("palette.actionNew"),
-        onRun: () => requestNewDraft(),
+        onRun: () => requestNewDraftVisible(),
       },
       {
         id: "cmd-bulk",
@@ -540,7 +564,7 @@ export function StudioView() {
         label: t("palette.actionClipboard"),
         onRun: () => {
           setPageMode("studio");
-          setView({ kind: "clipboard" });
+          selectView({ kind: "clipboard" });
         },
       },
       {
@@ -548,7 +572,7 @@ export function StudioView() {
         label: t("palette.actionStats"),
         onRun: () => {
           setPageMode("studio");
-          setView({ kind: "stats" });
+          selectView({ kind: "stats" });
         },
       },
       // İçe ve dışa aktarma paletten de açılır (R4.4); işlevler yalnız ayarlayıcı ve ref kullanır
@@ -582,7 +606,7 @@ export function StudioView() {
         onRun: () => void handleTogglePause(),
       },
     ],
-    [lang, requestNewDraft],
+    [lang, requestNewDraftVisible],
   );
 
   function handleImportDone(summary: CsvImportSummary) {
@@ -651,7 +675,7 @@ export function StudioView() {
         <HelpView
           onOpenSettings={openSettings}
           onReplayOnboarding={() => setShowOnboarding(true)}
-          onCreatePhrase={() => requestNewDraft()}
+          onCreatePhrase={() => requestNewDraftVisible()}
         />
       ) : (
         <div
@@ -661,7 +685,7 @@ export function StudioView() {
             sidebarCollapsed={sidebarCollapsed}
             setSidebarCollapsed={setSidebarCollapsed}
             view={view}
-            setView={setView}
+            setView={selectView}
             folders={folders}
             activePhrases={activePhrases}
             trashCount={trashPhrases.length}
@@ -708,7 +732,7 @@ export function StudioView() {
             setSwipedId={setSwipedId}
             openDraftId={draft?.id ?? null}
             startEdit={requestEdit}
-            openNewDraft={requestNewDraft}
+            openNewDraft={requestNewDraftVisible}
             onConvertClipboard={(content, html) =>
               guardUnsaved(() => {
                 setView({ kind: "all" });

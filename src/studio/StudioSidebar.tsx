@@ -11,7 +11,8 @@ interface StudioSidebarProps {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
   view: SidebarView;
-  setView: Dispatch<SetStateAction<SidebarView>>;
+  /** Geniş görünüme geçişte kaydedilmemiş değişiklik sorulur (R4.4) */
+  setView: (view: SidebarView) => void;
   folders: FolderRecord[];
   activePhrases: PhraseRecord[];
   trashCount: number;

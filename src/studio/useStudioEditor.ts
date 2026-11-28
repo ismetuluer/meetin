@@ -357,6 +357,10 @@ export function useStudioEditor({
       if (!draft) return;
       const ok = await persistDraft(draft);
       if (!ok) return;
+    } else {
+      // Kaydetme: değişiklik geri alınır; taslağı değiştirmeyen geçişte (geniş görünüm, R4.4)
+      // aynı soru bir daha çıkmasın
+      discardChanges();
     }
     pending.run();
   }

@@ -12,7 +12,7 @@
 - Ayarlar her zaman Genel sayfasıyla açılır. Güncelleme ve Dil, Genel sayfasına taşındı; dil tek seçimle değişir.
 - Maskot sayfasındaki "Göster / Gizle" ve "Potayı Aç / Kapat" düğmeleri, durumu gösteren anahtarlar oldu.
 - İçe aktarma tek "İçe aktar…" girişinden yapılır; biçim dosyadan anlaşılır (.csv, .mee, .meetin, .ahk, .txt, .json).
-- Pano Geçmişi, İstatistik ve Çöp Kutusu pencerenin tüm genişliğini kullanır.
+- Pano Geçmişi, İstatistik ve Çöp Kutusu pencerenin tüm genişliğini kullanır. Kaydedilmemiş değişiklik varken bunlara geçince önce sorulur; buralardan "Yeni İfade" ifade listesine döner.
 - Pano Geçmişi satırındaki düğmeler üzerine gelince çıkar; üç harf düğmesi tek "Aa" menüsünde toplandı.
 - Pencere daralınca kenar çubuğu kendiliğinden daralır, genişleyince eski haline döner.
 - "Ayar kaydedildi" bildirimi sayfayı aşağı itmez, kısa süre sonra kaybolur.
