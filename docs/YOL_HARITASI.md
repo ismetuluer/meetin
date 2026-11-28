@@ -347,12 +347,18 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **Uygulamada denendi (Opus):** liste ayırıcısı sürüklendi, çift tıkla sıfırlandı; form kapatıldı, satıra tıklayınca açıldı; kenar çubuğu ayırıcısı sürüklenip sıfırlandı. Vitest 196, tsc temiz.
   - **Bilinen:** Pencere boyutu değişirken sütunlar da yumuşak geçişle izler (hafif gecikme).
 
-### [ ] R4.11 · İç içe klasörler — v1.5.23
+### [x] R4.11 · İç içe klasörler — v1.5.23
 
 - **Şartname:** §3 "iç içe klasör" (sol: klasör ağacı). DB'de `folders.parent_id` var; arayüz yok.
 - **Karar (Saul):** Görünüm `gif/brandbird.gif` tarzı ağaç: yumuşak açılıp kapanma, sürüklerken hedef etiketi, üzerinde bekleyince açılma, yerinde ad değiştirme. Klasörler de sürükle-bırakla taşınır. Üst klasör açılınca alt klasörlerdeki ifadeler de listelenir.
 - Döngü engeli (klasör kendi altına taşınamaz), silmede alt klasörler, dışa/içe aktarmada klasör yolu (`Liderler/Dışişleri bakanları`).
 - **Ajan:** Opus (DB, taşıma kuralları) · Sonnet (ağaç arayüzü, animasyon) · Opus denetim.
+- **Yapılan:**
+  - Opus: `move_folder` (ata zinciri taranır, döngü reddedilir), silmede alt klasörler silinenin üstüne bağlanır, `folder_path_map` ile dışa aktarmada `A/B` yolu, içe aktarmada yol parça parça kurulur. Rust testleri: 2 yeni, toplam geçiyor; clippy temiz.
+  - Sonnet: kenar çubuğunda ağaç (ok, girinti, `--yay` belirteçleriyle açılıp kapanma, hareket azaltmada kapalı), klasör sürükle-bırak (köke bırakmak için "Klasörler" başlığı), sürüklerken kapalı klasör üzerinde 600 ms bekleyince açılır, sağ tıkta "Alt klasör ekle", açık klasörler hatırlanır. Üst klasör sayısı ve listesi alt klasörlerdeki ifadeleri de kapsar (çift kayıt bir kez).
+  - **Uygulamada denendi (Opus):** alt klasör ekleme, ok ile kapatıp açma, alt klasörü silme. Vitest 216, tsc temiz.
+  - **Denenmedi:** klasörü fareyle sürükleyip taşıma, üzerinde bekleyince açılma, gerçek dosyayla klasör yollu dışa/içe aktarma (yalnız birim testte).
+  - **Bilinen:** Sağ tıktaki Taşı/Kopyala alt menüleri ve formdaki klasör seçici klasörleri düz liste gösterir.
 
 ---
 

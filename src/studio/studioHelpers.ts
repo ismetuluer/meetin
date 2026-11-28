@@ -6,6 +6,7 @@ import {
   SIDEBAR_MIN_PX,
   sanitizeWidth,
 } from "./panelLayout";
+import { descendantFolderIds, phraseInFolders } from "./folderTree";
 import type { ExportFormat } from "./ExportDialog";
 import type {
   CaseMode,
@@ -115,6 +116,14 @@ export interface UiPrefs {
   listWidth?: number;
   /** Sağdaki ifade formu daraltılmış (R4.10) */
   editorCollapsed?: boolean;
+  /** Açık klasörler (R4.11) */
+  expandedFolders?: number[];
+}
+
+/** Kayıttan okunan açık klasör listesini doğrular: yalnız pozitif tam sayılar. */
+export function sanitizeExpandedFolders(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((v): v is number => Number.isInteger(v) && v > 0);
 }
 
 export function loadUiPrefs(): UiPrefs {
@@ -128,6 +137,7 @@ export function loadUiPrefs(): UiPrefs {
       sidebarWidth: sanitizeWidth(prefs.sidebarWidth, SIDEBAR_MIN_PX, SIDEBAR_MAX_PX),
       listWidth: sanitizeWidth(prefs.listWidth, LIST_MIN_PX, LIST_MAX_PX),
       editorCollapsed: prefs.editorCollapsed === true,
+      expandedFolders: sanitizeExpandedFolders(prefs.expandedFolders),
     };
   } catch {
     return {};
@@ -216,16 +226,15 @@ export function filterDisplayedPhrases(
   view: SidebarView,
   query: string,
   sortMode: SortMode,
+  folders: FolderRecord[] = [],
 ): PhraseRecord[] {
   const q = query.trim().toLocaleLowerCase("tr-TR");
   let base = view.kind === "trash" ? trashPhrases : activePhrases;
 
   if (view.kind === "folder") {
-    base = base.filter(
-      (p) =>
-        p.folder_ids?.includes(view.folderId) ||
-        p.folder_id === view.folderId,
-    );
+    // Üst klasör kendi ve tüm alt klasörlerinin ifadelerini listeler (R4.11)
+    const ids = descendantFolderIds(folders, view.folderId);
+    base = base.filter((p) => phraseInFolders(p, ids));
   } else if (view.kind === "recent") {
     base = base.filter((p) => p.last_used_at !== null || p.use_count > 0);
   }

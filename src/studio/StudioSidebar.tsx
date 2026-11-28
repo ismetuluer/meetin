@@ -1,11 +1,24 @@
-import type { Dispatch, FormEvent, SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, Dispatch, FormEvent, MutableRefObject, SetStateAction } from "react";
 import { t } from "../i18n";
+import {
+  buildFolderTree,
+  canMoveFolder,
+  folderPhraseCounts,
+  type FolderNode,
+} from "./folderTree";
 import {
   extractDraggedIds,
   type ContextMenuState,
   type SidebarView,
 } from "./studioHelpers";
 import type { FolderRecord, PhraseRecord, UsageStats } from "./types";
+
+/** Sürüklenen klasörün kimliğini taşıyan veri türü (R4.11) */
+export const FOLDER_DRAG_TYPE = "application/x-meetin-folder-id";
+
+/** Kapalı klasörün üstünde bu kadar kesintisiz beklenince sürüklerken açılır (R4.11) */
+export const FOLDER_HOVER_OPEN_MS = 600;
 
 /** Sürükleme etiketi: ekran konumu ve eylem yazısı (R4.9) */
 export interface DragHint {
@@ -27,6 +40,16 @@ interface StudioSidebarProps {
   stats: UsageStats | null;
   showFolderInput: boolean;
   setShowFolderInput: Dispatch<SetStateAction<boolean>>;
+  /** Yeni klasör adı kutusunun hangi klasörün altında açıldığı; null = en üst (R4.11) */
+  newFolderParentId: number | null;
+  startNewFolder: (parentId: number | null) => void;
+  /** Ağaç: açık klasörler ve açma/kapama (R4.11) */
+  expandedFolders: ReadonlySet<number>;
+  toggleFolder: (id: number) => void;
+  expandFolder: (id: number) => void;
+  /** Sürüklenen klasör (dragover'da veri okunamaz) ve taşıma işlemi (R4.11) */
+  dragFolderRef: MutableRefObject<number | null>;
+  handleFolderMove: (folderId: number, parentId: number | null) => Promise<void>;
   newFolderName: string;
   setNewFolderName: Dispatch<SetStateAction<string>>;
   dropFolderId: number | null;
@@ -64,6 +87,13 @@ export function StudioSidebar({
   stats,
   showFolderInput,
   setShowFolderInput,
+  newFolderParentId,
+  startNewFolder,
+  expandedFolders,
+  toggleFolder,
+  expandFolder,
+  dragFolderRef,
+  handleFolderMove,
   newFolderName,
   setNewFolderName,
   dropFolderId,
@@ -85,6 +115,280 @@ export function StudioSidebar({
   onOpenHelp,
   onOpenSettings,
 }: StudioSidebarProps) {
+  const tree = useMemo(() => buildFolderTree(folders), [folders]);
+  const counts = useMemo(() => folderPhraseCounts(folders, activePhrases), [folders, activePhrases]);
+  const [dropRoot, setDropRoot] = useState(false);
+  const hoverOpenRef = useRef<{ id: number; timer: number } | null>(null);
+
+  function clearHoverOpen() {
+    if (hoverOpenRef.current) {
+      window.clearTimeout(hoverOpenRef.current.timer);
+      hoverOpenRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    // Bırakma ya da vazgeçme nerede biterse bitsin bekleyen açılma iptal olur
+    const stop = () => {
+      clearHoverOpen();
+      setDropRoot(false);
+    };
+    window.addEventListener("dragend", stop);
+    window.addEventListener("drop", stop);
+    return () => {
+      window.removeEventListener("dragend", stop);
+      window.removeEventListener("drop", stop);
+      clearHoverOpen();
+    };
+  }, []);
+
+  /** Kapalı, alt klasörlü klasörün üstünde sürüklerken bekleyince açılır */
+  function scheduleHoverOpen(node: FolderNode) {
+    const id = node.folder.id;
+    if (node.children.length === 0 || expandedFolders.has(id)) {
+      clearHoverOpen();
+      return;
+    }
+    if (hoverOpenRef.current?.id === id) return;
+    clearHoverOpen();
+    hoverOpenRef.current = {
+      id,
+      timer: window.setTimeout(() => {
+        hoverOpenRef.current = null;
+        expandFolder(id);
+      }, FOLDER_HOVER_OPEN_MS),
+    };
+  }
+
+  /** Sürüklenen klasör bu hedefe (null: en üst) taşınabilir mi: kendi altına ve zaten bulunduğu yere değil */
+  function folderDropAllowed(targetId: number | null): boolean {
+    const draggedId = dragFolderRef.current;
+    if (draggedId === null) return false;
+    const dragged = folders.find((f) => f.id === draggedId);
+    if (!dragged || dragged.parent_id === targetId) return false;
+    return canMoveFolder(folders, draggedId, targetId);
+  }
+
+  function renderFolderForm(parentId: number | null, depth: number) {
+    return (
+      <form
+        onSubmit={handleCreateFolder}
+        className="inline-folder-form"
+        style={{ "--folder-depth": depth } as CSSProperties}
+      >
+        <input
+          className="input"
+          autoFocus
+          value={newFolderName}
+          onChange={(e) => setNewFolderName(e.target.value)}
+          placeholder={t(parentId === null ? "studio.newFolderPlaceholder" : "studio.newSubfolderPlaceholder")}
+          aria-label={t(parentId === null ? "studio.newFolderPlaceholder" : "studio.newSubfolderPlaceholder")}
+          spellCheck={false}
+          // Esc ya da dışarı tıklama vazgeçer; Enter oluşturur (R4.3)
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              setNewFolderName("");
+              setShowFolderInput(false);
+            }
+          }}
+          onBlur={() => {
+            setNewFolderName("");
+            setShowFolderInput(false);
+          }}
+        />
+      </form>
+    );
+  }
+
+  function renderNode(node: FolderNode) {
+    const { folder } = node;
+    const hasChildren = node.children.length > 0;
+    const open = expandedFolders.has(folder.id);
+    const creatingHere = showFolderInput && !sidebarCollapsed && newFolderParentId === folder.id;
+    const count = counts.get(folder.id) ?? 0;
+    const isActive = view.kind === "folder" && view.folderId === folder.id;
+    const isDropTarget = dropFolderId === folder.id;
+    const colorClass = folder.color ? `folder-tint-${folder.color}` : "";
+    return (
+      <div key={folder.id} className="folder-node">
+        <div
+          title={`${folder.name} · ${t("studio.folderHint")}`}
+          style={{ "--folder-depth": node.depth } as CSSProperties}
+          draggable={renamingFolderId !== folder.id}
+          className={`nav-item folder-item ${isActive ? "is-active" : ""} ${isDropTarget ? "is-drop-target" : ""} ${flashFolderId === folder.id ? "is-flash" : ""}`}
+          onDragStart={(e) => {
+            dragFolderRef.current = folder.id;
+            e.dataTransfer.setData(FOLDER_DRAG_TYPE, String(folder.id));
+            e.dataTransfer.effectAllowed = "move";
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setContextMenu({
+              kind: "folder",
+              x: Math.min(e.clientX, window.innerWidth - 230),
+              y: Math.min(e.clientY, window.innerHeight - 290),
+              folder,
+            });
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (dragFolderRef.current !== null) {
+              // Klasör sürükleniyor: geçersiz hedefte vurgu ve etiket yok, imleç "olmaz" gösterir
+              if (!folderDropAllowed(folder.id)) {
+                e.dataTransfer.dropEffect = "none";
+                setDragHint(null);
+                clearHoverOpen();
+                if (dropFolderId === folder.id) setDropFolderId(null);
+                return;
+              }
+              e.dataTransfer.dropEffect = "move";
+              setDragHint({
+                x: e.clientX + 14,
+                y: e.clientY + 16,
+                text: t("studio.dragFolderInto", { name: folder.name }),
+              });
+              if (dropFolderId !== folder.id) setDropFolderId(folder.id);
+              scheduleHoverOpen(node);
+              return;
+            }
+            // Ctrl basılıysa kopyala, değilse taşı; Ctrl sürüklerken değişince etiket de değişir
+            const copy = e.ctrlKey;
+            e.dataTransfer.dropEffect = copy ? "copy" : "move";
+            setDragHint({
+              x: e.clientX + 14,
+              y: e.clientY + 16,
+              text: t(copy ? "studio.dragCopyTo" : "studio.dragMoveTo", {
+                name: folder.name,
+              }),
+            });
+            if (dropFolderId !== folder.id) {
+              setDropFolderId(folder.id);
+            }
+            scheduleHoverOpen(node);
+          }}
+          onDragLeave={(e) => {
+            setDragHint(null);
+            // Satırın kendi alt öğeleri arasında geçiş gerçek bir ayrılma değildir
+            if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+            clearHoverOpen();
+            if (dropFolderId === folder.id) {
+              setDropFolderId(null);
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragHint(null);
+            clearHoverOpen();
+            const movedFolderId = Number(e.dataTransfer.getData(FOLDER_DRAG_TYPE));
+            if (Number.isInteger(movedFolderId) && movedFolderId > 0) {
+              dragFolderRef.current = movedFolderId;
+              if (folderDropAllowed(folder.id)) {
+                void handleFolderMove(movedFolderId, folder.id);
+              } else {
+                setDropFolderId(null);
+              }
+              return;
+            }
+            const ids = extractDraggedIds(e.dataTransfer);
+            if (ids.length > 0) {
+              void handleFolderDrop(folder.id, ids, e.ctrlKey);
+            } else {
+              setDropFolderId(null);
+            }
+          }}
+        >
+          {renamingFolderId === folder.id ? (
+            <form
+              className="inline-folder-form"
+              style={{ flex: 1 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleUpdateFolder(folder.id, renameFolderDraft, null);
+              }}
+            >
+              <input
+                className="input"
+                autoFocus
+                value={renameFolderDraft}
+                onChange={(e) => setRenameFolderDraft(e.target.value)}
+                onBlur={() => setRenamingFolderId(null)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setRenamingFolderId(null);
+                }}
+                aria-label={t("studio.ctxRenameFolder")}
+              />
+            </form>
+          ) : (
+            <>
+              {hasChildren ? (
+                <button
+                  type="button"
+                  className={`folder-chevron ${open ? "is-open" : ""}`}
+                  aria-expanded={open}
+                  aria-label={`${t(open ? "studio.collapseFolder" : "studio.expandFolder")}: ${folder.name}`}
+                  title={t(open ? "studio.collapseFolder" : "studio.expandFolder")}
+                  onClick={() => toggleFolder(folder.id)}
+                >
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M5.5 3L10.5 8L5.5 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              ) : (
+                <span className="folder-chevron-spacer" aria-hidden="true" />
+              )}
+              <button
+                type="button"
+                className="folder-main-btn"
+                onClick={() => setView({ kind: "folder", folderId: folder.id })}
+              >
+                <span className="nav-label">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    className={colorClass}
+                  >
+                    <path
+                      d="M2 4.5C2 3.7 2.7 3 3.5 3H6.4L7.7 4.5H12.5C13.3 4.5 14 5.2 14 6V11.5C14 12.3 13.3 13 12.5 13H3.5C2.7 13 2 12.3 2 11.5V4.5Z"
+                      stroke="currentColor"
+                      fill={folder.color ? "currentColor" : "none"}
+                      fillOpacity={folder.color ? 0.22 : 0}
+                      strokeWidth="1.4"
+                    />
+                  </svg>
+                  <span className="nav-text">{folder.name}</span>
+                </span>
+                <span className="nav-count">{count}</span>
+              </button>
+              {!sidebarCollapsed && (
+                <button
+                  type="button"
+                  className="folder-del-x"
+                  title={t(hasChildren ? "studio.deleteFolderTip" : "studio.deleteFolder")}
+                  aria-label={t(hasChildren ? "studio.deleteFolderTip" : "studio.deleteFolder")}
+                  onClick={() => void handleDeleteFolder(folder.id)}
+                >
+                  ×
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        {(hasChildren || creatingHere) && (
+          <div className={`folder-children ${open ? "is-open" : ""}`} inert={!open}>
+            <div className="folder-children-inner">
+              {creatingHere && renderFolderForm(folder.id, node.depth + 1)}
+              {node.children.map((child) => renderNode(child))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <aside className={`fluent-sidebar ${sidebarCollapsed ? "is-collapsed" : ""}`}>
       <div className="sidebar-scroll">
@@ -137,44 +441,59 @@ export function StudioSidebar({
 
         <div className="sidebar-group">
           {!sidebarCollapsed && (
-            <div className="sidebar-section-head">
+            <div
+              className={`sidebar-section-head ${dropRoot ? "is-drop-target" : ""}`}
+              onDragOver={(e) => {
+                // Klasör başlığa bırakılırsa en üst düzeye taşınır (R4.11)
+                if (dragFolderRef.current === null) return;
+                e.preventDefault();
+                if (!folderDropAllowed(null)) {
+                  e.dataTransfer.dropEffect = "none";
+                  setDragHint(null);
+                  if (dropRoot) setDropRoot(false);
+                  return;
+                }
+                e.dataTransfer.dropEffect = "move";
+                setDragHint({
+                  x: e.clientX + 14,
+                  y: e.clientY + 16,
+                  text: t("studio.dragFolderToTop"),
+                });
+                if (!dropRoot) setDropRoot(true);
+              }}
+              onDragLeave={(e) => {
+                if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+                setDragHint(null);
+                setDropRoot(false);
+              }}
+              onDrop={(e) => {
+                const movedFolderId = Number(e.dataTransfer.getData(FOLDER_DRAG_TYPE));
+                setDropRoot(false);
+                setDragHint(null);
+                if (!Number.isInteger(movedFolderId) || movedFolderId <= 0) return;
+                e.preventDefault();
+                dragFolderRef.current = movedFolderId;
+                if (folderDropAllowed(null)) void handleFolderMove(movedFolderId, null);
+              }}
+            >
               <span>{t("studio.foldersTitle")}</span>
               <button
                 type="button"
                 className="mini-icon-btn"
                 title={t("tip.addFolder")}
-                onClick={() => setShowFolderInput((v) => !v)}
+                aria-label={t("tip.addFolder")}
+                onClick={() =>
+                  showFolderInput && newFolderParentId === null
+                    ? setShowFolderInput(false)
+                    : startNewFolder(null)
+                }
               >
                 +
               </button>
             </div>
           )}
 
-          {showFolderInput && !sidebarCollapsed && (
-            <form onSubmit={handleCreateFolder} className="inline-folder-form">
-              <input
-                className="input"
-                autoFocus
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder={t("studio.newFolderPlaceholder")}
-                aria-label={t("studio.newFolderPlaceholder")}
-                spellCheck={false}
-                // Esc ya da dışarı tıklama vazgeçer; Enter oluşturur (R4.3)
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    e.stopPropagation();
-                    setNewFolderName("");
-                    setShowFolderInput(false);
-                  }
-                }}
-                onBlur={() => {
-                  setNewFolderName("");
-                  setShowFolderInput(false);
-                }}
-              />
-            </form>
-          )}
+          {showFolderInput && !sidebarCollapsed && newFolderParentId === null && renderFolderForm(null, 0)}
 
           <button
             type="button"
@@ -191,126 +510,7 @@ export function StudioSidebar({
             <span className="nav-count">{activePhrases.length}</span>
           </button>
 
-          {folders.map((folder) => {
-            const count = activePhrases.filter(
-              (p) => p.folder_ids?.includes(folder.id) || p.folder_id === folder.id,
-            ).length;
-            const isActive =
-              view.kind === "folder" && view.folderId === folder.id;
-            const isDropTarget = dropFolderId === folder.id;
-            const colorClass = folder.color ? `folder-tint-${folder.color}` : "";
-            return (
-              <div
-                key={folder.id}
-                title={`${folder.name} · ${t("studio.folderHint")}`}
-                className={`nav-item folder-item ${isActive ? "is-active" : ""} ${isDropTarget ? "is-drop-target" : ""} ${flashFolderId === folder.id ? "is-flash" : ""}`}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setContextMenu({
-                    kind: "folder",
-                    x: Math.min(e.clientX, window.innerWidth - 230),
-                    y: Math.min(e.clientY, window.innerHeight - 260),
-                    folder,
-                  });
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  // Ctrl basılıysa kopyala, değilse taşı; Ctrl sürüklerken değişince etiket de değişir
-                  const copy = e.ctrlKey;
-                  e.dataTransfer.dropEffect = copy ? "copy" : "move";
-                  setDragHint({
-                    x: e.clientX + 14,
-                    y: e.clientY + 16,
-                    text: t(copy ? "studio.dragCopyTo" : "studio.dragMoveTo", {
-                      name: folder.name,
-                    }),
-                  });
-                  if (dropFolderId !== folder.id) {
-                    setDropFolderId(folder.id);
-                  }
-                }}
-                onDragLeave={() => {
-                  setDragHint(null);
-                  if (dropFolderId === folder.id) {
-                    setDropFolderId(null);
-                  }
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragHint(null);
-                  const ids = extractDraggedIds(e.dataTransfer);
-                  if (ids.length > 0) {
-                    void handleFolderDrop(folder.id, ids, e.ctrlKey);
-                  } else {
-                    setDropFolderId(null);
-                  }
-                }}
-              >
-                {renamingFolderId === folder.id ? (
-                  <form
-                    className="inline-folder-form"
-                    style={{ flex: 1 }}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void handleUpdateFolder(folder.id, renameFolderDraft, null);
-                    }}
-                  >
-                    <input
-                      className="input"
-                      autoFocus
-                      value={renameFolderDraft}
-                      onChange={(e) => setRenameFolderDraft(e.target.value)}
-                      onBlur={() => setRenamingFolderId(null)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") setRenamingFolderId(null);
-                      }}
-                    />
-                  </form>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="folder-main-btn"
-                      onClick={() =>
-                        setView({ kind: "folder", folderId: folder.id })
-                      }
-                    >
-                      <span className="nav-label">
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          className={colorClass}
-                        >
-                          <path
-                            d="M2 4.5C2 3.7 2.7 3 3.5 3H6.4L7.7 4.5H12.5C13.3 4.5 14 5.2 14 6V11.5C14 12.3 13.3 13 12.5 13H3.5C2.7 13 2 12.3 2 11.5V4.5Z"
-                            stroke="currentColor"
-                            fill={folder.color ? "currentColor" : "none"}
-                            fillOpacity={folder.color ? 0.22 : 0}
-                            strokeWidth="1.4"
-                          />
-                        </svg>
-                        <span className="nav-text">{folder.name}</span>
-                      </span>
-                      <span className="nav-count">{count}</span>
-                    </button>
-                    {!sidebarCollapsed && (
-                      <button
-                        type="button"
-                        className="folder-del-x"
-                        title={t("studio.deleteFolder")}
-                        onClick={() => void handleDeleteFolder(folder.id)}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            );
-          })}
+          {tree.map((node) => renderNode(node))}
         </div>
 
         <div className="sidebar-group">
@@ -320,6 +520,8 @@ export function StudioSidebar({
             className={`nav-item ${view.kind === "trash" ? "is-active" : ""} ${dropTrash ? "is-trash-drop-target" : ""}`}
             onClick={() => setView({ kind: "trash" })}
             onDragOver={(e) => {
+              // Klasörler çöpe atılamaz (R4.11)
+              if (dragFolderRef.current !== null) return;
               e.preventDefault();
               e.dataTransfer.dropEffect = "move";
               if (!dropTrash) setDropTrash(true);

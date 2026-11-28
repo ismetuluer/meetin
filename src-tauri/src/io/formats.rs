@@ -340,8 +340,8 @@ pub fn export_meetin_json(
     phrases: &[PhraseRecord],
     folders: &[FolderRecord],
 ) -> Result<String, FormatIoError> {
-    let folder_names: HashMap<i64, String> =
-        folders.iter().map(|f| (f.id, f.name.clone())).collect();
+    // Tam yol: iç içe klasörler içe aktarmada yeniden kurulur (R4.11)
+    let folder_names: HashMap<i64, String> = crate::db::folder_path_map(folders);
     let doc = MeetinExportDoc {
         format: "meetin".to_string(),
         version: 1,
@@ -367,8 +367,8 @@ pub fn export_csv(
     phrases: &[PhraseRecord],
     folders: &[FolderRecord],
 ) -> Result<String, FormatIoError> {
-    let folder_names: HashMap<i64, String> =
-        folders.iter().map(|f| (f.id, f.name.clone())).collect();
+    // Tam yol: iç içe klasörler içe aktarmada yeniden kurulur (R4.11)
+    let folder_names: HashMap<i64, String> = crate::db::folder_path_map(folders);
     let mut wtr = csv::Writer::from_writer(Vec::new());
     wtr.write_record([
         "abbr",

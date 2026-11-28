@@ -18,7 +18,8 @@ describe("klasöre bırakma (R4.9)", () => {
   it("imleç yanındaki etiket dragover'da güncellenir, bırakınca ve ayrılınca kalkar", () => {
     expect(sidebarSource).toContain('copy ? "studio.dragCopyTo" : "studio.dragMoveTo"');
     expect(sidebarSource).toContain("x: e.clientX + 14");
-    expect(sidebarSource).toMatch(/onDragLeave=\{\(\) => \{\s*setDragHint\(null\)/);
+    // R4.11: ayrılma işleyicisi artık olayı alır (alt öğeler arası geçişi yok saymak için)
+    expect(sidebarSource).toMatch(/onDragLeave=\{\(e\) => \{\s*setDragHint\(null\)/);
     expect(viewSource).toContain('window.addEventListener("dragend", clear)');
     expect(viewSource).toContain('className="drag-action-label"');
     expect(studioCss).toMatch(/\.drag-action-label \{[^}]*position: fixed;[^}]*pointer-events: none;/);

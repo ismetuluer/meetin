@@ -1,5 +1,16 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.23] - 2026-11-29
+
+### Eklendi
+- İç içe klasörler: klasöre sağ tıklayıp "Alt klasör ekle" ile alt klasör açılır. Kenar çubuğunda klasörler ağaç olarak görünür; oka tıklayınca yumuşakça açılıp kapanır, açık klasörler hatırlanır.
+- Klasörler sürüklenip başka bir klasörün altına ya da "Klasörler" başlığına bırakılarak en üste taşınır. Sürüklerken kapalı bir klasörün üzerinde bekleyince açılır. Klasör kendi alt klasörüne taşınamaz.
+- Üst klasör seçilince alt klasörlerindeki ifadeler de listelenir ve sayılır.
+- Dışa aktarmada klasör yolu (`Liderler/Dışişleri`) yazılır; içe aktarmada bu yol klasör ağacı olarak kurulur.
+
+### Değişti
+- Bir klasör silinince alt klasörleri silinmez, bir üst düzeye çıkar.
+
 ## [1.5.22] - 2026-11-29
 
 ### Eklendi

@@ -1009,8 +1009,8 @@ pub fn export_mee_archive(
     folders: &[FolderRecord],
     app_version: &str,
 ) -> Result<Vec<u8>, MeeArchiveError> {
-    let folder_names: HashMap<i64, String> =
-        folders.iter().map(|f| (f.id, f.name.clone())).collect();
+    // Tam yol: iç içe klasörler içe aktarmada yeniden kurulur (R4.11)
+    let folder_names: HashMap<i64, String> = crate::db::folder_path_map(folders);
     let mut assets: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
     let exported_phrases: Vec<MeeArchivePhrase> = phrases

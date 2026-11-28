@@ -551,5 +551,15 @@
   "studio.caseModeBulkUndone": "Letter case restored for {count} phrase(s)",
   "studio.undo": "Undo",
   "settings.mascotHideFullscreen": "Hide in full screen",
-  "settings.mascotHideFullscreenDesc": "Hides the mascot while a video, presentation or game is full screen. When off, the mascot always stays on top."
+  "settings.mascotHideFullscreenDesc": "Hides the mascot while a video, presentation or game is full screen. When off, the mascot always stays on top.",
+  "studio.ctxAddSubfolder": "Add subfolder",
+  "studio.newSubfolderPlaceholder": "Subfolder name...",
+  "studio.expandFolder": "Show subfolders",
+  "studio.collapseFolder": "Hide subfolders",
+  "studio.deleteFolderTip": "Delete folder (subfolders move up one level)",
+  "studio.folderDeletedSubUp": "Folder deleted; its subfolders moved up one level.",
+  "studio.folderMoved": "Folder moved",
+  "studio.folderMoveInvalid": "A folder cannot be moved into itself.",
+  "studio.dragFolderInto": "Move into {name}",
+  "studio.dragFolderToTop": "Move to top level"
 }

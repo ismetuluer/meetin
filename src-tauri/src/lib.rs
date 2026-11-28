@@ -588,6 +588,7 @@ pub fn run() {
             commands::folders::create_folder,
             commands::folders::delete_folder,
             commands::folders::update_folder,
+            commands::folders::move_folder,
             commands::import_export::export_phrases_subset,
             commands::import_export::export_phrases_subset_mee,
             commands::phrases::list_phrase_versions,

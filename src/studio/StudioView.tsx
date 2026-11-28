@@ -15,6 +15,7 @@ import { StudioBanners } from "./StudioBanners";
 import { StudioContextMenu } from "./StudioContextMenu";
 import { StudioEditor } from "./StudioEditor";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
+import { canMoveFolder, descendantFolderIds, phraseFolderIds } from "./folderTree";
 import { StudioPhraseList } from "./StudioPhraseList";
 import { StudioSidebar, type DragHint } from "./StudioSidebar";
 import { StudioTopbar } from "./StudioTopbar";
@@ -66,6 +67,14 @@ import "./studio.css";
 const DROP_FLASH_MS = 900;
 const NO_IDS: number[] = [];
 
+/** Kümeyi değiştirmeden bir kimliği ekleyip çıkaran kopya (açık klasörler, R4.11) */
+function toggledSet(set: ReadonlySet<number>, id: number): Set<number> {
+  const next = new Set(set);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
 /** Pano, İstatistik ve Çöp Kutusu orta ve sağ sütunu birlikte kullanır (R4.4) */
 function isWideView(v: SidebarView): boolean {
   return v.kind === "clipboard" || v.kind === "stats" || v.kind === "trash";
@@ -78,6 +87,7 @@ export function StudioView() {
     const clear = () => {
       setDragHint(null);
       setDropFolderId(null);
+      dragFolderRef.current = null;
     };
     window.addEventListener("dragend", clear);
     window.addEventListener("drop", clear);
@@ -116,6 +126,13 @@ export function StudioView() {
   const [sortMode, setSortMode] = useState<SortMode>(initialPrefs.sortMode ?? "updated");
   const [query, setQuery] = useState("");
   const [newFolderName, setNewFolderName] = useState("");
+  /** Yeni klasör hangi klasörün altına eklenecek; null = en üst (R4.11) */
+  const [newFolderParentId, setNewFolderParentId] = useState<number | null>(null);
+  const [expandedFolders, setExpandedFolders] = useState<Set<number>>(
+    () => new Set(initialPrefs.expandedFolders ?? []),
+  );
+  /** Sürüklenen klasör: dragover sırasında veri okunamadığı için burada tutulur (R4.11) */
+  const dragFolderRef = useRef<number | null>(null);
   const [showFolderInput, setShowFolderInput] = useState(false);
   const [dropFolderId, setDropFolderId] = useState<number | null>(null);
   const [dropTrash, setDropTrash] = useState(false);
@@ -222,8 +239,18 @@ export function StudioView() {
       sidebarWidth,
       listWidth,
       editorCollapsed,
+      expandedFolders: [...expandedFolders],
     });
-  }, [sidebarCollapsed, view, sortMode, draft?.id, sidebarWidth, listWidth, editorCollapsed]);
+  }, [
+    sidebarCollapsed,
+    view,
+    sortMode,
+    draft?.id,
+    sidebarWidth,
+    listWidth,
+    editorCollapsed,
+    expandedFolders,
+  ]);
 
   useEffect(() => {
     void loadAll();
@@ -317,8 +344,8 @@ export function StudioView() {
   );
 
   const displayedPhrases = useMemo(
-    () => filterDisplayedPhrases(activePhrases, trashPhrases, view, query, sortMode),
-    [activePhrases, trashPhrases, view, query, sortMode],
+    () => filterDisplayedPhrases(activePhrases, trashPhrases, view, query, sortMode, folders),
+    [activePhrases, trashPhrases, view, query, sortMode, folders],
   );
 
   const displayedOrder = useMemo(() => displayedPhrases.map((p) => p.id), [displayedPhrases]);
@@ -426,6 +453,22 @@ export function StudioView() {
     }
   }
 
+  function expandFolder(id: number) {
+    setExpandedFolders((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  }
+
+  function toggleFolder(id: number) {
+    setExpandedFolders((prev) => toggledSet(prev, id));
+  }
+
+  /** Satır içi ad kutusunu açar; parentId null ise en üst düzeye klasör eklenir (R4.11) */
+  function startNewFolder(parentId: number | null) {
+    setNewFolderName("");
+    setNewFolderParentId(parentId);
+    setShowFolderInput(true);
+    if (parentId !== null) expandFolder(parentId);
+  }
+
   async function handleCreateFolder(e: FormEvent) {
     e.preventDefault();
     const trimmed = newFolderName.trim();
@@ -434,11 +477,13 @@ export function StudioView() {
     try {
       const created = await invoke<FolderRecord>("create_folder", {
         name: trimmed,
-        parentId: null,
+        parentId: newFolderParentId,
         color: null,
       });
       setNewFolderName("");
       setShowFolderInput(false);
+      if (newFolderParentId !== null) expandFolder(newFolderParentId);
+      setNewFolderParentId(null);
       setView({ kind: "folder", folderId: created.id });
       await loadAll();
     } catch (err) {
@@ -448,15 +493,59 @@ export function StudioView() {
 
   async function handleDeleteFolder(id: number) {
     setError(null);
+    const hadSubfolders = folders.some((f) => f.parent_id === id);
     try {
       await invoke("delete_folder", { id });
       if (view.kind === "folder" && view.folderId === id) {
         setView({ kind: "all" });
       }
       await loadAll();
+      // Alt klasörler silinmez, bir üst düzeye çıkar (R4.11)
+      if (hadSubfolders) setNotice(t("studio.folderDeletedSubUp"));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
+  }
+
+  /** Klasörü başka klasörün altına (null: en üste) taşır (R4.11) */
+  async function handleFolderMove(folderId: number, parentId: number | null) {
+    setDropFolderId(null);
+    setDragHint(null);
+    dragFolderRef.current = null;
+    setError(null);
+    if (!canMoveFolder(folders, folderId, parentId)) {
+      setError(t("studio.folderMoveInvalid"));
+      return;
+    }
+    try {
+      await invoke("move_folder", { id: folderId, parentId });
+      if (parentId !== null) expandFolder(parentId);
+      await loadAll();
+      flashDrop([], folderId);
+      setNotice(t("studio.folderMoved"));
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  /** Bırakılan satırlar ve klasör kısa süre vurgulanır (R4.9) */
+  function flashDrop(ids: number[], folderId: number) {
+    if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    setFlash({ ids, folderId });
+    flashTimerRef.current = window.setTimeout(() => {
+      flashTimerRef.current = null;
+      setFlash(null);
+    }, DROP_FLASH_MS);
+  }
+
+  /** Klasör görünümünde ifade alt klasörde olabilir; taşınırken çıkarılacak klasör odur */
+  function sourceFolderFor(phraseId: number): number | null {
+    if (view.kind !== "folder") return null;
+    const phrase = activePhrases.find((p) => p.id === phraseId);
+    if (!phrase) return view.folderId;
+    const inView = descendantFolderIds(folders, view.folderId);
+    const own = phraseFolderIds(phrase).filter((id) => inView.has(id));
+    return own.includes(view.folderId) ? view.folderId : (own[0] ?? view.folderId);
   }
 
   async function handleFolderDrop(folderId: number, ids: number[], copy: boolean) {
@@ -468,7 +557,7 @@ export function StudioView() {
         const updated = await invoke<PhraseRecord>("move_phrase_folder", {
           phraseId,
           targetFolderId: folderId,
-          sourceFolderId: view.kind === "folder" ? view.folderId : null,
+          sourceFolderId: sourceFolderFor(phraseId),
           copy,
         });
         if (draft?.id === updated.id) {
@@ -485,12 +574,7 @@ export function StudioView() {
         }
       }
       await loadAll();
-      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
-      setFlash({ ids, folderId });
-      flashTimerRef.current = window.setTimeout(() => {
-        flashTimerRef.current = null;
-        setFlash(null);
-      }, DROP_FLASH_MS);
+      flashDrop(ids, folderId);
       setNotice(copy ? t("studio.copiedToFolder") : t("studio.movedToFolder"));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
@@ -826,6 +910,13 @@ export function StudioView() {
             stats={stats}
             showFolderInput={showFolderInput}
             setShowFolderInput={setShowFolderInput}
+            newFolderParentId={newFolderParentId}
+            startNewFolder={startNewFolder}
+            expandedFolders={expandedFolders}
+            toggleFolder={toggleFolder}
+            expandFolder={expandFolder}
+            dragFolderRef={dragFolderRef}
+            handleFolderMove={handleFolderMove}
             newFolderName={newFolderName}
             setNewFolderName={setNewFolderName}
             dropFolderId={dropFolderId}
@@ -1020,6 +1111,7 @@ export function StudioView() {
           handleDeleteFolder={handleDeleteFolder}
           setRenamingFolderId={setRenamingFolderId}
           setRenameFolderDraft={setRenameFolderDraft}
+          startNewFolder={startNewFolder}
           loadAll={loadAll}
           setError={setError}
         />

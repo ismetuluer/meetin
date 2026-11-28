@@ -30,6 +30,19 @@ pub(crate) fn delete_folder(state: State<'_, AppState>, id: i64) -> Result<(), S
     Ok(())
 }
 
+/// Klasörü başka klasörün altına ya da en üste taşır (R4.11, döngü engelli).
+#[tauri::command]
+pub(crate) fn move_folder(
+    state: State<'_, AppState>,
+    id: i64,
+    parent_id: Option<i64>,
+) -> Result<(), String> {
+    state
+        .storage
+        .move_folder(id, parent_id)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub(crate) fn update_folder(
     state: State<'_, AppState>,

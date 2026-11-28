@@ -69,6 +69,34 @@ pub struct NewPhrase {
     pub tags: Vec<String>,
 }
 
+/// Her klasörün tam yolu (`Liderler/Dışişleri`), dışa aktarma için (R4.11). Bozuk ağaçta
+/// (döngü) yol, döngüye girmeden önceki kısımla sınırlanır.
+pub fn folder_path_map(folders: &[FolderRecord]) -> std::collections::HashMap<i64, String> {
+    use std::collections::HashMap;
+    let by_id: HashMap<i64, &FolderRecord> = folders.iter().map(|f| (f.id, f)).collect();
+    folders
+        .iter()
+        .map(|f| {
+            let mut parts = vec![f.name.as_str()];
+            let mut seen = vec![f.id];
+            let mut cursor = f.parent_id;
+            while let Some(pid) = cursor {
+                if seen.contains(&pid) {
+                    break;
+                }
+                let Some(p) = by_id.get(&pid) else {
+                    break;
+                };
+                parts.push(p.name.as_str());
+                seen.push(pid);
+                cursor = p.parent_id;
+            }
+            parts.reverse();
+            (f.id, parts.join("/"))
+        })
+        .collect()
+}
+
 /// Tek ifadenin harf uyumu (toplu değişiklik ve geri alma, R4.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CaseModeChange {
@@ -744,28 +772,51 @@ impl Storage {
     }
 
     /// İsimle klasör bulur veya oluşturur (CSV içe aktarma için).
-    pub fn get_or_create_folder(&self, name: &str) -> Result<i64, DbError> {
-        let trimmed = name.trim();
-        if trimmed.is_empty() {
+    /// Klasörü adına ya da yoluna (`Liderler/Dışişleri`, R4.11) göre bulur; yoksa eksik
+    /// parçaları iç içe oluşturur. İlk parça önce en üst düzeyde aranır.
+    pub fn get_or_create_folder(&self, path: &str) -> Result<i64, DbError> {
+        let segments: Vec<&str> = path
+            .split('/')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        if segments.is_empty() {
             return Err(DbError::InvalidInput("Klasör adı boş olamaz".to_string()));
         }
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
-        let existing: Option<i64> = tx
-            .query_row(
-                "SELECT id FROM folders WHERE name = ?1 LIMIT 1",
-                params![trimmed],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if let Some(id) = existing {
-            tx.commit()?;
-            return Ok(id);
+        let mut parent: Option<i64> = None;
+        for (i, seg) in segments.iter().enumerate() {
+            let existing: Option<i64> = if i == 0 {
+                tx.query_row(
+                    "SELECT id FROM folders WHERE name = ?1
+                     ORDER BY (parent_id IS NOT NULL), id LIMIT 1",
+                    params![seg],
+                    |r| r.get(0),
+                )
+                .optional()?
+            } else {
+                tx.query_row(
+                    "SELECT id FROM folders WHERE name = ?1 AND parent_id = ?2 LIMIT 1",
+                    params![seg, parent],
+                    |r| r.get(0),
+                )
+                .optional()?
+            };
+            let id = match existing {
+                Some(id) => id,
+                None => {
+                    tx.execute(
+                        "INSERT INTO folders (parent_id, name) VALUES (?1, ?2)",
+                        params![parent, seg],
+                    )?;
+                    tx.last_insert_rowid()
+                }
+            };
+            parent = Some(id);
         }
-        tx.execute("INSERT INTO folders (name) VALUES (?1)", params![trimmed])?;
-        let id = tx.last_insert_rowid();
         tx.commit()?;
-        Ok(id)
+        parent.ok_or_else(|| DbError::InvalidInput("Klasör adı boş olamaz".to_string()))
     }
 
     pub fn list_folders(&self) -> Result<Vec<FolderRecord>, DbError> {
@@ -1025,14 +1076,62 @@ impl Storage {
              WHERE folder_id = ?1",
             params![id],
         )?;
+        // Alt klasörler silinmez; silinen klasörün üstüne bağlanır, yapı korunur (R4.11)
         tx.execute(
-            "UPDATE folders SET parent_id = NULL WHERE parent_id = ?1",
+            "UPDATE folders SET parent_id = (SELECT parent_id FROM folders WHERE id = ?1)
+             WHERE parent_id = ?1",
             params![id],
         )?;
         let affected = tx.execute("DELETE FROM folders WHERE id = ?1", params![id])?;
         if affected == 0 {
             return Err(DbError::NotFound(id));
         }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Klasörü başka bir klasörün altına (ya da `None` ile en üste) taşır (R4.11).
+    /// Klasör kendi altına ya da alt klasörlerinden birinin altına taşınamaz.
+    pub fn move_folder(&self, id: i64, new_parent: Option<i64>) -> Result<(), DbError> {
+        let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let tx = conn.transaction()?;
+        let exists: Option<i64> = tx
+            .query_row("SELECT id FROM folders WHERE id = ?1", params![id], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        if exists.is_none() {
+            return Err(DbError::NotFound(id));
+        }
+        // Hedefin atalarında taşınan klasör varsa döngü olur
+        let mut cursor = new_parent;
+        let mut steps = 0;
+        while let Some(current) = cursor {
+            if current == id {
+                return Err(DbError::InvalidInput(
+                    "Klasör kendi alt klasörüne taşınamaz".to_string(),
+                ));
+            }
+            steps += 1;
+            if steps > 1_000 {
+                return Err(DbError::InvalidInput("Klasör ağacı bozuk".to_string()));
+            }
+            let parent: Option<Option<i64>> = tx
+                .query_row(
+                    "SELECT parent_id FROM folders WHERE id = ?1",
+                    params![current],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let Some(parent) = parent else {
+                return Err(DbError::NotFound(current));
+            };
+            cursor = parent;
+        }
+        tx.execute(
+            "UPDATE folders SET parent_id = ?1, updated_at = datetime('now') WHERE id = ?2",
+            params![new_parent, id],
+        )?;
         tx.commit()?;
         Ok(())
     }
@@ -1772,6 +1871,64 @@ mod tests {
             .unwrap();
         assert_eq!(restored.content, "İlk metin");
         assert_eq!(storage.list_phrase_versions(created.id).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn klasor_yolu_disa_aktarilir_ve_ice_aktarmada_kurulur() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let leaf = storage
+            .get_or_create_folder(" Liderler / Dışişleri bakanları ")
+            .unwrap();
+        // Aynı yol yeniden istenince yeni klasör açılmaz; tek ad eski gibi çalışır
+        assert_eq!(
+            storage
+                .get_or_create_folder("Liderler/Dışişleri bakanları")
+                .unwrap(),
+            leaf
+        );
+        let root = storage.get_or_create_folder("Liderler").unwrap();
+        let folders = storage.list_folders().unwrap();
+        assert_eq!(folders.len(), 2);
+        let paths = folder_path_map(&folders);
+        assert_eq!(paths[&leaf], "Liderler/Dışişleri bakanları");
+        assert_eq!(paths[&root], "Liderler");
+        assert!(storage.get_or_create_folder(" / ").is_err());
+    }
+
+    #[test]
+    fn klasor_tasima_dongu_engeli_ve_silmede_yapi_korunur() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let a = storage.create_folder("Liderler", None, None).unwrap();
+        let b = storage
+            .create_folder("Dışişleri", Some(a.id), None)
+            .unwrap();
+        let c = storage.create_folder("BM", Some(b.id), None).unwrap();
+        let parent_of = |id: i64| {
+            storage
+                .list_folders()
+                .unwrap()
+                .into_iter()
+                .find(|f| f.id == id)
+                .unwrap()
+                .parent_id
+        };
+
+        // Kendi altına ya da torununun altına taşınamaz
+        assert!(storage.move_folder(a.id, Some(a.id)).is_err());
+        assert!(storage.move_folder(a.id, Some(c.id)).is_err());
+        assert_eq!(parent_of(a.id), None);
+
+        // Geçerli taşıma: BM en üste, sonra geri Dışişleri altına
+        storage.move_folder(c.id, None).unwrap();
+        assert_eq!(parent_of(c.id), None);
+        storage.move_folder(c.id, Some(b.id)).unwrap();
+        assert_eq!(parent_of(c.id), Some(b.id));
+
+        // Ortadaki silinince alt klasör onun üstüne bağlanır
+        storage.delete_folder(b.id).unwrap();
+        assert_eq!(parent_of(c.id), Some(a.id));
     }
 
     #[test]

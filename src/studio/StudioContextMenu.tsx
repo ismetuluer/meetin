@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import type { ExportRequest } from "./ExportDialog";
+import { descendantFolderIds, phraseInFolders } from "./folderTree";
 import {
   CASE_MODE_SYMBOLS,
   exportFileBase,
@@ -29,6 +30,8 @@ interface StudioContextMenuProps {
   handleDeleteFolder: (id: number) => Promise<void>;
   setRenamingFolderId: Dispatch<SetStateAction<number | null>>;
   setRenameFolderDraft: Dispatch<SetStateAction<string>>;
+  /** Seçili klasörün altına satır içi ad kutusu açar (R4.11) */
+  startNewFolder: (parentId: number | null) => void;
   loadAll: () => Promise<void>;
   setError: Dispatch<SetStateAction<string | null>>;
 }
@@ -50,16 +53,19 @@ export function StudioContextMenu({
   handleDeleteFolder,
   setRenamingFolderId,
   setRenameFolderDraft,
+  startNewFolder,
   loadAll,
   setError,
 }: StudioContextMenuProps) {
   async function handleRemoveFromFolder(ids: number[], folderId: number) {
     setError(null);
+    // Üst klasör görünümünde ifade alt klasörde olabilir: görünen alt ağaçtan çıkarılır (R4.11)
+    const subtree = descendantFolderIds(folders, folderId);
     try {
       for (const id of ids) {
         const p = phrases.find((x) => x.id === id);
         if (!p) continue;
-        const rem = (p.folder_ids ?? []).filter((fid) => fid !== folderId);
+        const rem = (p.folder_ids ?? []).filter((fid) => !subtree.has(fid));
         await invoke("update_phrase", {
           input: {
             id: p.id,
@@ -246,6 +252,16 @@ export function StudioContextMenu({
           <button
             type="button"
             onClick={() => {
+              const fid = contextMenu.folder.id;
+              setContextMenu(null);
+              startNewFolder(fid);
+            }}
+          >
+            {t("studio.ctxAddSubfolder")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setRenamingFolderId(contextMenu.folder.id);
               setRenameFolderDraft(contextMenu.folder.name);
               setContextMenu(null);
@@ -257,10 +273,10 @@ export function StudioContextMenu({
             type="button"
             onClick={() => {
               const f = contextMenu.folder;
+              // Alt klasörlerin ifadeleri de dışa aktarılır (R4.11)
+              const inFolder = descendantFolderIds(folders, f.id);
               const fIds = activePhrases
-                .filter(
-                  (p) => p.folder_ids?.includes(f.id) || p.folder_id === f.id,
-                )
+                .filter((p) => phraseInFolders(p, inFolder))
                 .map((p) => p.id);
               openExport({
                 scope: "subset",
@@ -276,6 +292,7 @@ export function StudioContextMenu({
           <button
             type="button"
             className="btn-danger"
+            title={t("studio.deleteFolderTip")}
             onClick={() => {
               const fid = contextMenu.folder.id;
               setContextMenu(null);

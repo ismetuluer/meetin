@@ -551,5 +551,15 @@
   "studio.caseModeBulkUndone": "{count} ifadenin harf uyumu geri alındı",
   "studio.undo": "Geri al",
   "settings.mascotHideFullscreen": "Tam ekranda gizle",
-  "settings.mascotHideFullscreenDesc": "Video, sunum ya da oyun tam ekrandayken maskotu gizler. Kapalıyken maskot hep en üstte kalır."
+  "settings.mascotHideFullscreenDesc": "Video, sunum ya da oyun tam ekrandayken maskotu gizler. Kapalıyken maskot hep en üstte kalır.",
+  "studio.ctxAddSubfolder": "Alt klasör ekle",
+  "studio.newSubfolderPlaceholder": "Alt klasör adı...",
+  "studio.expandFolder": "Alt klasörleri göster",
+  "studio.collapseFolder": "Alt klasörleri gizle",
+  "studio.deleteFolderTip": "Klasörü sil (alt klasörler bir üst düzeye çıkar)",
+  "studio.folderDeletedSubUp": "Klasör silindi; alt klasörleri bir üst düzeye çıktı.",
+  "studio.folderMoved": "Klasör taşındı",
+  "studio.folderMoveInvalid": "Klasör kendi içine taşınamaz.",
+  "studio.dragFolderInto": "{name} içine taşı",
+  "studio.dragFolderToTop": "En üste taşı"
 }

@@ -429,7 +429,104 @@ html.has-mica-backdrop .fluent-detail-col {
 }
 
 .folder-item {
-  padding: 0 4px 0 0;
+  /* Alt klasör girintisi: derinlik başına 14 px (R4.11) */
+  padding: 0 4px 0 calc(var(--folder-depth, 0) * 14px);
+}
+
+.folder-item[draggable="true"] {
+  cursor: grab;
+}
+
+/* Açma oku: gerçek düğme; açılınca döner. Alt klasörü olmayanda aynı genişlikte boşluk kalır */
+.folder-chevron,
+.folder-chevron-spacer {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.folder-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--metin-ikincil);
+  cursor: pointer;
+  padding: 0;
+  margin-left: 2px;
+  transition: transform var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.folder-chevron:hover {
+  color: var(--metin);
+  background: var(--yuzey);
+}
+
+.folder-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.folder-item .folder-main-btn {
+  padding-left: 4px;
+}
+
+/* Alt klasörler: yükseklik ve saydamlık yaylı açılıp kapanır */
+.folder-children {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--yay-sure-kisa) var(--yay-egri),
+    opacity var(--yay-sure-kisa) ease;
+}
+
+.folder-children.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.folder-children-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.folder-children-inner > * {
+  margin-top: 2px;
+}
+
+.sidebar-group > .inline-folder-form,
+.folder-children-inner > .inline-folder-form {
+  padding-left: calc(6px + var(--folder-depth, 0) * 14px);
+}
+
+.sidebar-section-head.is-drop-target {
+  background: var(--vurgu-zayif);
+  outline: 1.5px dashed var(--vurgu);
+  border-radius: var(--r-sm);
+}
+
+/* Daralmış çubukta ok ve girinti yok: yalnız simgeler kalır */
+.fluent-sidebar.is-collapsed .folder-chevron,
+.fluent-sidebar.is-collapsed .folder-chevron-spacer {
+  display: none;
+}
+
+.fluent-sidebar.is-collapsed .folder-item {
+  padding-left: 0;
+}
+
+.fluent-sidebar.is-collapsed .folder-item .folder-main-btn {
+  padding-left: 12px;
+}
+
+/* Windows animasyonları kapalıyken açılıp kapanma anlıktır (R4.11) */
+@media (prefers-reduced-motion: reduce) {
+  .folder-children,
+  .folder-chevron {
+    transition: none;
+  }
 }
 
 .folder-main-btn {
