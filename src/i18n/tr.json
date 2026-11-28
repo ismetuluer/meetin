@@ -223,6 +223,8 @@
   "studio.moreActions": "Diğer işlemler",
   "studio.collapseSidebar": "Sol menüyü daralt",
   "studio.expandSidebar": "Sol menüyü genişlet",
+  "studio.dragMoveTo": "{name} klasörüne taşı",
+  "studio.dragCopyTo": "{name} klasörüne kopyala",
   "studio.movedToFolder": "Klasöre taşındı",
   "studio.copiedToFolder": "Klasöre de eklendi (Ctrl+bırak)",
   "studio.copyOriginal": "Kopyala",

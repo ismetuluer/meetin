@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.21] - 2026-11-29
+
+### Eklendi
+- İfadeleri klasöre sürüklerken imlecin yanında ne olacağı yazar: "Liderler klasörüne taşı", Ctrl basılıyken "… kopyala". Ctrl'ye sürükleme sırasında basıp bırakınca yazı da değişir.
+- Bırakılan ifadeler ve hedef klasör kısa süre vurgulanır (hareket azaltma ayarı açıksa vurgu yok).
+- Listenin boş alanından fareyle sürükleyerek seçim kutusu çizilir ve değdiği ifadeler seçilir; Ctrl ile mevcut seçime eklenir.
+
 ## [1.5.20] - 2026-11-29
 
 ### Eklendi

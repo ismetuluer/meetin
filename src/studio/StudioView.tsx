@@ -16,7 +16,7 @@ import { StudioContextMenu } from "./StudioContextMenu";
 import { StudioEditor } from "./StudioEditor";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { StudioPhraseList } from "./StudioPhraseList";
-import { StudioSidebar } from "./StudioSidebar";
+import { StudioSidebar, type DragHint } from "./StudioSidebar";
 import { StudioTopbar } from "./StudioTopbar";
 import { createExportFile, downloadBlob } from "./studioExport";
 import {
@@ -52,6 +52,10 @@ import "./studio.css";
  * Uzman arayüzü kabuğu (R4.2): sayfa durumu ve klasör/liste işlemleri burada;
  * kitaplık verisi ile düzenleyici döngüsü `useStudioEditor`, görünüm parçaları `Studio*.tsx`.
  */
+/** Bırakma vurgusunun süresi; studio.css `drop-flash` animasyonuyla aynı (R4.9) */
+const DROP_FLASH_MS = 900;
+const NO_IDS: number[] = [];
+
 /** Pano, İstatistik ve Çöp Kutusu orta ve sağ sütunu birlikte kullanır (R4.4) */
 function isWideView(v: SidebarView): boolean {
   return v.kind === "clipboard" || v.kind === "stats" || v.kind === "trash";
@@ -59,6 +63,20 @@ function isWideView(v: SidebarView): boolean {
 
 export function StudioView() {
   const lang = useLanguage();
+  useEffect(() => {
+    // Bırakma ya da vazgeçme nerede biterse bitsin etiket ve hedef vurgusu kalmaz (R4.9)
+    const clear = () => {
+      setDragHint(null);
+      setDropFolderId(null);
+    };
+    window.addEventListener("dragend", clear);
+    window.addEventListener("drop", clear);
+    return () => {
+      window.removeEventListener("dragend", clear);
+      window.removeEventListener("drop", clear);
+      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    };
+  }, []);
   const initialPrefs = useMemo(() => loadUiPrefs(), []);
   const [pageMode, setPageMode] = useState<PageMode>("studio");
   const [settingsInitialSection, setSettingsInitialSection] = useState<
@@ -78,6 +96,11 @@ export function StudioView() {
   const [showFolderInput, setShowFolderInput] = useState(false);
   const [dropFolderId, setDropFolderId] = useState<number | null>(null);
   const [dropTrash, setDropTrash] = useState(false);
+  /** Sürüklerken imlecin yanındaki eylem etiketi (R4.9) */
+  const [dragHint, setDragHint] = useState<DragHint | null>(null);
+  /** Başarılı bırakmadan sonra kısa süre vurgulanan satırlar ve klasör (R4.9) */
+  const [flash, setFlash] = useState<{ ids: number[]; folderId: number } | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
   const [selection, setSelection] = useState<ListSelection>(EMPTY_SELECTION);
   const [swipedId, setSwipedId] = useState<number | null>(null);
   const [exportRequest, setExportRequest] = useState<ExportRequest | null>(null);
@@ -392,6 +415,7 @@ export function StudioView() {
 
   async function handleFolderDrop(folderId: number, ids: number[], copy: boolean) {
     setDropFolderId(null);
+    setDragHint(null);
     setError(null);
     try {
       for (const phraseId of ids) {
@@ -415,6 +439,12 @@ export function StudioView() {
         }
       }
       await loadAll();
+      if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+      setFlash({ ids, folderId });
+      flashTimerRef.current = window.setTimeout(() => {
+        flashTimerRef.current = null;
+        setFlash(null);
+      }, DROP_FLASH_MS);
       setNotice(copy ? t("studio.copiedToFolder") : t("studio.movedToFolder"));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
@@ -748,6 +778,8 @@ export function StudioView() {
             setNewFolderName={setNewFolderName}
             dropFolderId={dropFolderId}
             setDropFolderId={setDropFolderId}
+            setDragHint={setDragHint}
+            flashFolderId={flash?.folderId ?? null}
             dropTrash={dropTrash}
             setDropTrash={setDropTrash}
             renamingFolderId={renamingFolderId}
@@ -775,6 +807,7 @@ export function StudioView() {
             stats={stats}
             selection={selection}
             setSelection={setSelection}
+            flashIds={flash?.ids ?? NO_IDS}
             query={query}
             setQuery={setQuery}
             sortMode={sortMode}
@@ -879,6 +912,16 @@ export function StudioView() {
           onExport={(format) => runExport(exportRequest, format)}
           onClose={() => setExportRequest(null)}
         />
+      )}
+
+      {dragHint && (
+        <div
+          className="drag-action-label"
+          style={{ left: dragHint.x, top: dragHint.y }}
+          role="presentation"
+        >
+          {dragHint.text}
+        </div>
       )}
 
       {contextMenu && (

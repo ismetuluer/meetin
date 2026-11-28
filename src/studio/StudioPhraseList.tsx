@@ -1,7 +1,21 @@
-import type { Dispatch, MouseEvent as ReactMouseEvent, SetStateAction } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type MouseEvent as ReactMouseEvent,
+  type SetStateAction,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import { actionIds, clickRow, type ListSelection } from "./listSelection";
+import {
+  idsHitByRect,
+  marqueeSelectionIds,
+  normalizeRect,
+  type MarqueeItem,
+  type Rect,
+} from "./marquee";
 import { previewText } from "./varTokens";
 import { VarPreview } from "./VarPreview";
 import { ClipboardList, StatsList, TrashList } from "./StudioSideViews";
@@ -28,6 +42,8 @@ interface StudioPhraseListProps {
   stats: UsageStats | null;
   selection: ListSelection;
   setSelection: Dispatch<SetStateAction<ListSelection>>;
+  /** Az önce klasöre bırakılan satırlar kısa süre vurgulanır (R4.9) */
+  flashIds: number[];
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   sortMode: SortMode;
@@ -57,6 +73,7 @@ export function StudioPhraseList({
   stats,
   selection,
   setSelection,
+  flashIds,
   query,
   setQuery,
   sortMode,
@@ -73,6 +90,104 @@ export function StudioPhraseList({
   setError,
   setNotice,
 }: StudioPhraseListProps) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  /** Boş alandan başlayan seçim dikdörtgeni: kaydırma alanı içerik koordinatları (R4.9) */
+  const [marqueeStart, setMarqueeStart] = useState<{
+    x: number;
+    y: number;
+    additive: boolean;
+    base: number[];
+  } | null>(null);
+  const [marqueeRect, setMarqueeRect] = useState<Rect | null>(null);
+  // Effect her seçim değişiminde yeniden kurulmasın diye en güncel değerler ref'te
+  const orderRef = useRef(displayedOrder);
+  orderRef.current = displayedOrder;
+
+  useEffect(() => {
+    const start = marqueeStart;
+    const box = scrollRef.current;
+    if (!start || !box) return;
+    const MOVE_THRESHOLD_PX = 4;
+    let moved = false;
+
+    function toContent(clientX: number, clientY: number) {
+      const el = scrollRef.current!;
+      const b = el.getBoundingClientRect();
+      return {
+        x: Math.min(Math.max(clientX - b.left + el.scrollLeft, 0), el.scrollWidth),
+        y: Math.min(Math.max(clientY - b.top + el.scrollTop, 0), el.scrollHeight),
+      };
+    }
+
+    function onMove(e: MouseEvent) {
+      const p = toContent(e.clientX, e.clientY);
+      if (!moved && Math.hypot(p.x - start!.x, p.y - start!.y) < MOVE_THRESHOLD_PX) return;
+      moved = true;
+      const rect = normalizeRect(start!.x, start!.y, p.x, p.y);
+      setMarqueeRect(rect);
+      const el = scrollRef.current!;
+      const b = el.getBoundingClientRect();
+      const items: MarqueeItem[] = [];
+      el.querySelectorAll<HTMLElement>("[data-phrase-id]").forEach((row) => {
+        const r = row.getBoundingClientRect();
+        items.push({
+          id: Number(row.dataset.phraseId),
+          rect: {
+            left: r.left - b.left + el.scrollLeft,
+            top: r.top - b.top + el.scrollTop,
+            right: r.right - b.left + el.scrollLeft,
+            bottom: r.bottom - b.top + el.scrollTop,
+          },
+        });
+      });
+      const hits = marqueeSelectionIds(
+        orderRef.current,
+        start!.base,
+        idsHitByRect(items, rect),
+        start!.additive,
+      );
+      setSelection((prev) => ({ ids: hits, anchor: hits[0] ?? prev.anchor }));
+    }
+
+    function onUp() {
+      setMarqueeStart(null);
+      setMarqueeRect(null);
+    }
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [marqueeStart, setSelection]);
+
+  /** Satır, düğme ya da girdi dışındaki boş alanda sol tuş seçim dikdörtgenini başlatır. */
+  function handleScrollMouseDown(e: ReactMouseEvent<HTMLDivElement>) {
+    if (e.button !== 0) return;
+    if (view.kind === "clipboard" || view.kind === "stats" || view.kind === "trash") return;
+    if (
+      (e.target as HTMLElement).closest(
+        "[data-phrase-id], button, input, select, textarea, a, .empty-state",
+      )
+    ) {
+      return;
+    }
+    const el = e.currentTarget;
+    const b = el.getBoundingClientRect();
+    // Kaydırma çubuğuna basış seçim başlatmaz
+    if (e.clientX - b.left >= el.clientWidth) return;
+    // Metin seçimi başlamasın
+    e.preventDefault();
+    const additive = e.ctrlKey || e.metaKey;
+    setMarqueeStart({
+      x: e.clientX - b.left + el.scrollLeft,
+      y: e.clientY - b.top + el.scrollTop,
+      additive,
+      base: additive ? selection.ids : [],
+    });
+  }
+
   async function handleEmptyTrash() {
     setError(null);
     try {
@@ -200,7 +315,22 @@ export function StudioPhraseList({
         </div>
       )}
 
-      <div className="list-scroll">
+      <div
+        ref={scrollRef}
+        className={`list-scroll ${marqueeStart ? "is-marquee" : ""}`}
+        onMouseDown={handleScrollMouseDown}
+      >
+        {marqueeRect && (
+          <div
+            className="marquee-rect"
+            style={{
+              left: marqueeRect.left,
+              top: marqueeRect.top,
+              width: marqueeRect.right - marqueeRect.left,
+              height: marqueeRect.bottom - marqueeRect.top,
+            }}
+          />
+        )}
         {view.kind === "clipboard" ? (
           <ClipboardList
             items={filteredClipboard}
@@ -248,6 +378,7 @@ export function StudioPhraseList({
             return (
               <div
                 key={p.id}
+                data-phrase-id={p.id}
                 className={`swipe-row-wrap ${isSwiped ? "is-swiped" : ""}`}
                 onWheel={(e) => {
                   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 16) {
@@ -295,7 +426,7 @@ export function StudioPhraseList({
                   }}
                   onClick={(e) => handleRowClick(p, e)}
                   title={t("studio.rowHint")}
-                  className={`phrase-list-row is-clickable swipe-row-front ${isSelected ? "is-selected" : ""} ${isOpen ? "is-open" : ""}`}
+                  className={`phrase-list-row is-clickable swipe-row-front ${isSelected ? "is-selected" : ""} ${isOpen ? "is-open" : ""} ${flashIds.includes(p.id) ? "is-flash" : ""}`}
                   aria-current={isOpen ? "true" : undefined}
                 >
                   <div className="row-top-line">

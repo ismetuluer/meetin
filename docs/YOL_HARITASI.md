@@ -321,12 +321,18 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **Uygulamada denendi:** 2 ifade seçildi, Aa yapıldı (satır rozetleri ve açık düzenleyici değişti, kaydedilmemiş değişiklik oluşmadı), "Geri al" ile A='ya döndü. Silme + "Geri al" da çalışıyor. Yeni modla yazarak genişletme denenmedi (eşleştirici her değişiklikte yenileniyor).
   - **Test:** DB testi (değiştir, geri al, biri yoksa hiçbiri değişmez); `r48BulkCase.test.ts`. Vitest 158, cargo 130 + 2 + 7, clippy temiz.
 
-### [ ] R4.9 · Sürükle-bırak ve fareyle seçim — v1.5.21
+### [x] R4.9 · Sürükle-bırak ve fareyle seçim — v1.5.21
 
 - **Karar (Saul):** Bırakınca taşır; `Ctrl` basılıysa kopyası (aynı ifade o klasöre de eklenir). Klasör bir yer göstericidir: bir ifade birden çok klasörde olabilir.
 - Sürüklerken imlecin yanında hedefi söyleyen küçük etiket ("Liderler'e taşı" / "Liderler'e kopyala"); kapalı klasörün üzerinde bekleyince açılır; bırakılan ifade kısa süre vurgulanır (`gif/brandbird.gif` tarzı).
 - Listenin boş yerinden sürükleyince seçim kutusu (çoklu seçim); ifade satırından sürüklemek taşımaya devam eder.
 - **Ajan:** Sonnet · Opus denetim.
+- **Yapılan (Sonnet; Opus denetimi: kod okundu, tsc ve Vitest 171 test geçti; uygulamada denenmedi, Saul elle deneyecek):**
+  - Bırakma anında `ctrlKey` → kopyala, değilse taşı; `dropEffect` buna göre. Klasör üstünde imlecin yanında "{ad} klasörüne taşı/kopyala" etiketi, Ctrl'ye göre canlı değişir; pencere düzeyinde `dragend`/`drop` etiketi temizler.
+  - Bırakılan satırlar ve hedef klasör 900 ms vurgu (`drop-flash`, opaklık sönümü); `prefers-reduced-motion` ile kapalı.
+  - Seçim kutusu: `marquee.ts` (saf geometri, 7 test); 4 px altı hareket tıklama sayılır; Ctrl ile ekler.
+  - **Sınırlama:** Satırlar tam genişlikte olduğu için kutu yalnız son satırın altındaki boş alandan başlar; liste paneli dolduruyorsa boş alan yok. Kenara gelince otomatik kaydırma yok.
+  - **R4.11'e ertelendi:** "Kapalı klasörün üzerinde bekleyince açılır" ağaç gerektiriyor.
 
 ### [ ] R4.10 · Boyutlanan paneller ve yaylı form — v1.5.22
 

@@ -7,6 +7,13 @@ import {
 } from "./studioHelpers";
 import type { FolderRecord, PhraseRecord, UsageStats } from "./types";
 
+/** Sürükleme etiketi: ekran konumu ve eylem yazısı (R4.9) */
+export interface DragHint {
+  x: number;
+  y: number;
+  text: string;
+}
+
 interface StudioSidebarProps {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
@@ -24,6 +31,10 @@ interface StudioSidebarProps {
   setNewFolderName: Dispatch<SetStateAction<string>>;
   dropFolderId: number | null;
   setDropFolderId: Dispatch<SetStateAction<number | null>>;
+  /** Klasör üstünde sürüklerken imlecin yanındaki eylem etiketi (R4.9) */
+  setDragHint: Dispatch<SetStateAction<DragHint | null>>;
+  /** Az önce bırakılan klasör kısa süre vurgulanır (R4.9) */
+  flashFolderId: number | null;
   dropTrash: boolean;
   setDropTrash: Dispatch<SetStateAction<boolean>>;
   renamingFolderId: number | null;
@@ -57,6 +68,8 @@ export function StudioSidebar({
   setNewFolderName,
   dropFolderId,
   setDropFolderId,
+  setDragHint,
+  flashFolderId,
   dropTrash,
   setDropTrash,
   renamingFolderId,
@@ -190,7 +203,7 @@ export function StudioSidebar({
               <div
                 key={folder.id}
                 title={`${folder.name} · ${t("studio.folderHint")}`}
-                className={`nav-item folder-item ${isActive ? "is-active" : ""} ${isDropTarget ? "is-drop-target" : ""}`}
+                className={`nav-item folder-item ${isActive ? "is-active" : ""} ${isDropTarget ? "is-drop-target" : ""} ${flashFolderId === folder.id ? "is-flash" : ""}`}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -203,18 +216,29 @@ export function StudioSidebar({
                 }}
                 onDragOver={(e) => {
                   e.preventDefault();
-                  e.dataTransfer.dropEffect = e.ctrlKey ? "copy" : "move";
+                  // Ctrl basılıysa kopyala, değilse taşı; Ctrl sürüklerken değişince etiket de değişir
+                  const copy = e.ctrlKey;
+                  e.dataTransfer.dropEffect = copy ? "copy" : "move";
+                  setDragHint({
+                    x: e.clientX + 14,
+                    y: e.clientY + 16,
+                    text: t(copy ? "studio.dragCopyTo" : "studio.dragMoveTo", {
+                      name: folder.name,
+                    }),
+                  });
                   if (dropFolderId !== folder.id) {
                     setDropFolderId(folder.id);
                   }
                 }}
                 onDragLeave={() => {
+                  setDragHint(null);
                   if (dropFolderId === folder.id) {
                     setDropFolderId(null);
                   }
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
+                  setDragHint(null);
                   const ids = extractDraggedIds(e.dataTransfer);
                   if (ids.length > 0) {
                     void handleFolderDrop(folder.id, ids, e.ctrlKey);

@@ -489,6 +489,69 @@ html.has-mica-backdrop .fluent-detail-col {
 .list-scroll {
   flex: 1;
   overflow-y: auto;
+  position: relative;
+}
+
+.list-scroll.is-marquee {
+  user-select: none;
+}
+
+/* Boş alandan sürüklenen seçim dikdörtgeni (R4.9) */
+.marquee-rect {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 1px solid var(--vurgu);
+  background: color-mix(in srgb, var(--vurgu) 18%, transparent);
+  border-radius: 2px;
+}
+
+/* Sürüklerken imlecin yanındaki eylem etiketi (R4.9) */
+.drag-action-label {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--cizgi);
+  background: var(--yuzey-2);
+  color: var(--metin);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--metin) 20%, transparent);
+}
+
+/* Klasöre bırakma sonrası kısa vurgu (R4.9) */
+.phrase-list-row.is-flash,
+.folder-item.is-flash {
+  position: relative;
+}
+
+.phrase-list-row.is-flash::after,
+.folder-item.is-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--vurgu-zayif);
+  animation: drop-flash 900ms ease-out forwards;
+}
+
+@keyframes drop-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phrase-list-row.is-flash::after,
+  .folder-item.is-flash::after {
+    animation: none;
+    display: none;
+  }
 }
 
 .phrase-list-row {
