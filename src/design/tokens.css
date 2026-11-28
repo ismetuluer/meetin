@@ -103,11 +103,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --vurgu: #9474ff;
-    --vurgu-hover: #a78cff;
-    --vurgu-basili: #7c56f5;
-    --vurgu-ustu: #14111c;
-    --vurgu-zayif: #28213d;
+    /* Windows vurgusu okunamazsa: Windows 11 koyu tema varsayılan mavisi (R4.5; önceki mor kaldırıldı) */
+    --vurgu: #60cdff;
+    --vurgu-hover: #74d4ff;
+    --vurgu-basili: #4cb8eb;
+    --vurgu-ustu: #001a29;
+    --vurgu-zayif: #102a3a;
 
     --zemin: #17171b;
     --yuzey: #202026;
@@ -188,6 +189,20 @@ html.has-mica-backdrop #root {
   }
 }
 
+/* Yazı kalınlığı (R4.5): başlıklar 600, vurgu 500. Tarayıcının varsayılan 700'ü kullanılmaz.
+ * Kullanıcının düzenleyicide verdiği kalınlık (contenteditable) olduğu gibi kalır. */
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+}
+
+strong:not([contenteditable] strong),
+b:not([contenteditable] b) {
+  font-weight: 600;
+}
+
 button,
 input,
 textarea,
@@ -265,9 +280,9 @@ select {
   padding: 4px 10px;
   border-radius: var(--r-pill);
   font-size: 12px;
-  font-weight: 600;
-  background: var(--vurgu-zayif);
-  color: var(--vurgu);
+  font-weight: 500;
+  background: var(--yuzey-2);
+  color: var(--metin-ikincil);
 }
 
 .badge-ok {
@@ -297,3 +312,29 @@ select {
 .folder-dot-c6 { background: var(--folder-c-6); }
 .folder-dot-c7 { background: var(--folder-c-7); }
 .folder-dot-c8 { background: var(--folder-c-8); }
+
+/* İmza (R4.5): kısaltma her yerde klavye tuşu görünümünde (liste, ada, palet, ayarlar).
+ * Kısayol tuşlarıyla (kbd.css) aynı aile; seçili satırda da nötr kalır. */
+.abbr-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--cizgi);
+  border-radius: 5px;
+  background: var(--yuzey);
+  box-shadow: inset 0 -1.5px 0 var(--cizgi);
+  color: var(--metin);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Ortak çizgi simgeleri (R4.5, src/design/Icon.tsx): yazının rengini alır, satır içinde ortalanır */
+.ui-icon {
+  flex-shrink: 0;
+  vertical-align: -3px;
+}

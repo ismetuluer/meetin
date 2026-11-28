@@ -8,6 +8,7 @@ import type {
   FolderRecord,
   ImportedPhraseItem,
 } from "./types";
+import { Icon } from "../design/Icon";
 
 interface BulkAddModalProps {
   folders: FolderRecord[];
@@ -232,7 +233,7 @@ export function BulkAddModal({
 
           <div className="form-row" style={{ justifyContent: "space-between" }}>
             <button type="button" className="btn" onClick={addRow}>
-              {t("bulk.addRow")}
+              <Icon name="plus" /> {t("bulk.addRow")}
             </button>
 
             <label className="form-row">

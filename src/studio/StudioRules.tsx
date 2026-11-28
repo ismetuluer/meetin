@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import type { AppRule, RunningAppInfo } from "./types";
+import { Icon } from "../design/Icon";
 
 interface StudioRulesProps {
   draftId: number | null;
@@ -84,7 +85,7 @@ export function StudioRules({
             }
           }}
         >
-          {t("studio.addRule")}
+          <Icon name="plus" /> {t("studio.addRule")}
         </button>
       </div>
 

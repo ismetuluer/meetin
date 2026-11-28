@@ -108,8 +108,8 @@ describe("dar pencere ve simgeler (R4.4, Saul ekran görüntüsü)", () => {
     expect(phraseListSource).toContain("M8 10V2.5M5 5.5L8 2.5L11 5.5");
   });
 
-  it("'Harf Uyumu' kısa adı", () => {
-    expect(tr["settings.nav.case"]).toBe("Harf Uyumu");
+  it("'Harf uyumu' kısa adı (R4.5 cümle düzeni)", () => {
+    expect(tr["settings.nav.case"]).toBe("Harf uyumu");
   });
 });
 

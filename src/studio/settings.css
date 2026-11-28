@@ -97,7 +97,7 @@ html.has-mica-backdrop .settings-content {
 }
 
 .card-title {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
   margin-bottom: 2px;
 }
@@ -267,16 +267,25 @@ html.has-mica-backdrop .settings-content {
   justify-content: center;
   padding-bottom: 4px;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
+/* Yazı düğmesi (R4.5): vurgu rengi ana eyleme kalır, burada ikincil metin */
 .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: transparent;
   border: none;
-  color: var(--vurgu);
+  color: var(--metin-ikincil);
   cursor: pointer;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
+  transition: color 120ms ease;
+}
+
+.link-btn:hover {
+  color: var(--metin);
 }
 
 .role-table {
@@ -393,7 +402,7 @@ html.has-mica-backdrop .settings-content {
   border-radius: var(--r-lg);
   border: 1px solid var(--cizgi);
   padding: 14px;
-  background: linear-gradient(155deg, var(--vurgu-zayif), var(--yuzey-2));
+  background: var(--yuzey-2);
   display: flex;
   flex-direction: column;
   gap: 12px;

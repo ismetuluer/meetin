@@ -37,7 +37,7 @@ html.has-mica-backdrop .fluent-detail-col {
 }
 
 .topbar-brand {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
 }
 
@@ -154,7 +154,7 @@ html.has-mica-backdrop .fluent-detail-col {
   border: none;
   background: transparent;
   color: var(--vurgu);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 12px;
   cursor: pointer;
   padding: 0;
@@ -533,28 +533,11 @@ html.has-mica-backdrop .fluent-detail-col {
   min-width: 0;
 }
 
-.abbr-chip {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: var(--r-sm);
-  background: var(--yuzey-2);
-  border: 1px solid var(--cizgi);
-  color: var(--metin);
-  font-weight: 700;
-  font-size: 11px;
-  font-family: ui-monospace, Consolas, monospace;
-  flex-shrink: 0;
-}
-
-.phrase-list-row.is-selected .abbr-chip {
-  background: var(--vurgu-zayif);
-  border-color: var(--vurgu);
-  color: var(--vurgu);
-}
+/* .abbr-chip tuş görünümü src/design/tokens.css'te (R4.5, tüm pencereler) */
 
 .row-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -634,7 +617,7 @@ html.has-mica-backdrop .fluent-detail-col {
   border-bottom: 1px solid transparent;
   background: transparent;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 2px 0;
   outline: none;
   width: 100%;
@@ -828,7 +811,7 @@ html.has-mica-backdrop .fluent-detail-col {
   border: 1px solid var(--vurgu);
   color: var(--vurgu);
   font-size: 0.85em;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
   vertical-align: baseline;
   white-space: nowrap;
@@ -938,7 +921,7 @@ html.has-mica-backdrop .fluent-detail-col {
   flex: 1;
   border: none;
   background: transparent;
-  font-weight: 700;
+  font-weight: 600;
   font-family: ui-monospace, Consolas, monospace;
   outline: none;
 }
@@ -970,8 +953,8 @@ html.has-mica-backdrop .fluent-detail-col {
 
 /* Kural hapı: "Yalnız" / "Hariç" türü görünür (R3.2, A3) */
 .rule-kind {
-  font-weight: 600;
-  color: var(--vurgu);
+  font-weight: 500;
+  color: var(--metin);
 }
 
 .rule-pill.is-exclude .rule-kind {
@@ -1307,7 +1290,7 @@ html.has-mica-backdrop .fluent-detail-col {
   border-radius: var(--r-sm);
   padding: 3px 8px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: ui-monospace, Consolas, monospace;
   cursor: pointer;
 }

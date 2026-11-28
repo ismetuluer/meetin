@@ -12,6 +12,7 @@ import {
 } from "./helpContent";
 import type { AppSettingsDto, ShortcutConfigDto } from "./types";
 import "./help.css";
+import { Icon } from "../design/Icon";
 
 interface HelpViewProps {
   onOpenSettings: () => void;
@@ -296,7 +297,7 @@ export function HelpView({
             className="btn btn-primary btn-sm"
             onClick={onCreatePhrase}
           >
-            + {t("help.newPhrase")}
+            <Icon name="plus" /> {t("help.newPhrase")}
           </button>
           <button
             type="button"

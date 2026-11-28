@@ -168,7 +168,7 @@ export function renderSearchIsland(top: PanelTopProps, search: SearchIslandState
                 onMouseEnter={() => search.setSelectedIndex(idx)}
                 onClick={() => void search.confirmSelection(item)}
               >
-                <span className="island-result-abbr">{item.abbr}</span>
+                <span className="abbr-chip island-result-abbr">{item.abbr}</span>
                 <span className="island-result-snippet">
                   {item.description || item.content}
                 </span>
@@ -186,7 +186,11 @@ export function renderSearchIsland(top: PanelTopProps, search: SearchIslandState
                   {selectedPhrase.use_count}×
                 </span>
               </div>
-              {selectedPhrase.description && (
+              {/* Açıklama içeriğin ilk satırıyla aynıysa iki kez yazılmaz (R4.5) */}
+              {selectedPhrase.description &&
+                !selectedPhrase.content
+                  .trim()
+                  .startsWith(selectedPhrase.description.trim()) && (
                 <div className="island-preview-desc">
                   {selectedPhrase.description}
                 </div>

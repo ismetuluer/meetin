@@ -22,6 +22,7 @@ import {
 } from "../design/palette";
 import { t, type TranslationKey } from "../i18n";
 import { MeetinSheep } from "../mascot/MeetinSheep";
+import { Icon } from "../design/Icon";
 
 interface SystemThemeInfo {
   dark: boolean;
@@ -474,7 +475,7 @@ export function AppearanceSettings() {
                       <span
                         className={`contrast-pill ${pass ? "is-pass" : "is-fail"}`}
                       >
-                        {pass ? "✓" : "!"} {ratio.toFixed(1)}:1
+                        {pass ? <Icon name="check" size={12} /> : "!"} {ratio.toFixed(1)}:1
                       </span>
                     ) : (
                       <span className="contrast-pill is-neutral">—</span>
@@ -551,7 +552,9 @@ export function AppearanceSettings() {
           }
         >
           <div className="preview-stage-top">
-            <span className="preview-bubble-pill">{t("settings.previewBubble")}</span>
+            <span className="preview-bubble-pill">
+              <Icon name="plus" size={14} /> {t("settings.previewBubble")}
+            </span>
             <MeetinSheep anim="idle" size={44} />
           </div>
 
@@ -574,7 +577,7 @@ export function AppearanceSettings() {
           </div>
 
           <div className="preview-toast-pill">
-            ✓ {t("settings.previewSaved")}
+            <Icon name="check" size={14} /> {t("settings.previewSaved")}
           </div>
         </div>
 

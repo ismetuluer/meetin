@@ -5,6 +5,7 @@ import { MeetinSheep } from "../mascot/MeetinSheep";
 import { Toggle } from "../design/Toggle";
 import type { PageMode } from "./studioHelpers";
 import type { EngineStatus } from "./types";
+import { Icon } from "../design/Icon";
 
 interface StudioTopbarProps {
   pageMode: PageMode;
@@ -52,7 +53,7 @@ export function StudioTopbar({
             className="btn btn-sm"
             onClick={() => setPageMode("studio")}
           >
-            ← {t("settings.backToStudio")}
+            <Icon name="arrowLeft" /> {t("settings.backToStudio")}
           </button>
         ) : (
           status && (

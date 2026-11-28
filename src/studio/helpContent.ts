@@ -89,7 +89,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   },
   {
     id: "turkish-case",
-    title: "Türkçe Harf Uyumu ve Shift+F3",
+    title: "Türkçe Harf uyumu ve Shift+F3",
     summary:
       "i ↔ İ ve ı ↔ I dönüşümlerini kusursuz koruyan genişletme modları ve art arda çalışan Shift+F3 harf döngüsü.",
     keywords: [
@@ -106,11 +106,11 @@ export const HELP_SECTIONS: HelpSection[] = [
     blocks: [
       {
         type: "paragraph",
-        text: "Meetin Türkçe alfabe kurallarına (tr-TR) göre tasarlanmıştır; küçük 'i' her zaman büyük 'İ', küçük 'ı' ise her zaman büyük 'I' olur. Her ifade için üç farklı Harf Uyumu modu seçebilirsiniz:",
+        text: "Meetin Türkçe alfabe kurallarına (tr-TR) göre tasarlanmıştır; küçük 'i' her zaman büyük 'İ', küçük 'ı' ise her zaman büyük 'I' olur. Her ifade için üç farklı Harf uyumu modu seçebilirsiniz:",
       },
       {
         type: "table",
-        title: "Harf Uyumu modları",
+        title: "Harf uyumu modları",
         headers: ["Simge", "Mod Adı", "Davranış ve Örnek"],
         rows: [
           [
@@ -283,8 +283,8 @@ export const HELP_SECTIONS: HelpSection[] = [
             text: "Ctrl+tıkla tek tek, Shift+tıkla aralık, Ctrl+A ile tümünü seçin; sağ tıklayınca açılan menüden seçilenlerin hepsini taşıyabilir, kopyalayabilir, dışa aktarabilir veya silebilirsiniz. Esc seçimi temizler.",
           },
           {
-            label: "Sola kaydırarak veya Çöp Kutusuna atarak silme",
-            text: "Bir ifadeyi sol menüdeki Çöp Kutusu üzerine sürükleyebilir, satırı dokunmatik yüzeyle sola kaydırıp beliren kırmızı Sil düğmesine tıklayabilir ya da sağ tık menüsünden Sil'i seçebilirsiniz.",
+            label: "Sola kaydırarak veya Çöp kutusuna atarak silme",
+            text: "Bir ifadeyi sol menüdeki Çöp kutusu üzerine sürükleyebilir, satırı dokunmatik yüzeyle sola kaydırıp beliren kırmızı Sil düğmesine tıklayabilir ya da sağ tık menüsünden Sil'i seçebilirsiniz.",
           },
           {
             label: "Uygulama kuralları ve Sürüm Geçmişi",
@@ -296,7 +296,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   },
   {
     id: "shortcuts",
-    title: "Kısayollar ve Komut Paleti",
+    title: "Kısayollar ve Komut paleti",
     summary:
       "Meetin'i klavyeden yönetmek için global kısayollar ve ana pencere komut paleti.",
     keywords: [
@@ -314,13 +314,13 @@ export const HELP_SECTIONS: HelpSection[] = [
     blocks: [
       {
         type: "paragraph",
-        text: "Global kısayolları Ayarlar › Kısayollar bölümünden kendi alışkanlıklarınıza göre değiştirebilirsiniz. Ana pencere açıkken Ctrl+K ile Komut Paletini, F1 ile bu Yardım Merkezini anında açabilirsiniz.",
+        text: "Global kısayolları Ayarlar › Kısayollar bölümünden kendi alışkanlıklarınıza göre değiştirebilirsiniz. Ana pencere açıkken Ctrl+K ile Komut paletini, F1 ile bu Yardım merkezini anında açabilirsiniz.",
       },
     ],
   },
   {
     id: "clipboard",
-    title: "Pano Geçmişi",
+    title: "Pano geçmişi",
     summary:
       "Kopyaladığınız son metinleri saklayın, harf biçimini değiştirerek kopyalayın veya ifadeye dönüştürün.",
     keywords: [
@@ -335,7 +335,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     blocks: [
       {
         type: "bullets",
-        title: "Pano Geçmişi özellikleri",
+        title: "Pano geçmişi özellikleri",
         items: [
           {
             label: "Ayarlanabilir kayıt limiti",
@@ -343,7 +343,7 @@ export const HELP_SECTIONS: HelpSection[] = [
           },
           {
             label: "Biçim dönüştürerek yapıştırma/kopyalama",
-            text: "Sol menüden Pano Geçmişi sekmesine geçin; bir kaydın üzerine gelince düğmeler belirir. Kopyala aslını kopyalar, yanındaki \"Aa\" menüsünden TÜMÜ BÜYÜK, tümü küçük veya İlk Harf Büyük seçebilirsiniz.",
+            text: "Sol menüden Pano geçmişi sekmesine geçin; bir kaydın üzerine gelince düğmeler belirir. Kopyala aslını kopyalar, yanındaki \"Aa\" menüsünden TÜMÜ BÜYÜK, tümü küçük veya İlk Harf Büyük seçebilirsiniz.",
           },
           {
             label: "İfadeye dönüştürme",

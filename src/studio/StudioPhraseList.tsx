@@ -14,6 +14,7 @@ import {
   type SortMode,
 } from "./studioHelpers";
 import type { ClipboardHistoryRecord, PhraseRecord, UsageStats } from "./types";
+import { Icon } from "../design/Icon";
 
 type SetMessage = Dispatch<SetStateAction<string | null>>;
 
@@ -164,7 +165,7 @@ export function StudioPhraseList({
               title={t("tip.newPhrase")}
               onClick={() => openNewDraft()}
             >
-              + {t("toolbar.newPhrase")}
+              <Icon name="plus" /> {t("toolbar.newPhrase")}
             </button>
           </div>
         )}
@@ -250,7 +251,7 @@ export function StudioPhraseList({
               className="btn btn-primary btn-sm"
               onClick={() => openNewDraft()}
             >
-              + {t("toolbar.newPhrase")}
+              <Icon name="plus" /> {t("toolbar.newPhrase")}
             </button>
           </div>
         ) : (

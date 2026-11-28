@@ -16,6 +16,7 @@ import {
   toEditorInitialHtml,
 } from "./richHtml";
 import { pillHtml, pillifyHtml, trailingVarToken, unpillHtml, varLabel } from "./varTokens";
+import { Icon } from "../design/Icon";
 
 export interface VariableSnippetItem {
   label: string;
@@ -614,7 +615,7 @@ export function RichEditor({
                 setShowVarMenu((v) => !v);
               }}
             >
-              + {t("studio.insertVar")}
+              <Icon name="plus" /> {t("studio.insertVar")}
             </button>
             {showVarMenu && (
               <div className="dropdown-menu">

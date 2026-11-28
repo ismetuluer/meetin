@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { MeetinSheep } from "../mascot/MeetinSheep";
 import type { SuggestionItem } from "../studio/types";
 import type { PillNotice, SheepView } from "./islandTypes";
+import { Icon } from "../design/Icon";
 
 // Yazarken öneri hapları (bileşen değil: kipler arası DOM yeniden kullanımı korunur)
 export function renderSuggestBar(
@@ -58,7 +59,7 @@ export function renderNoticePill(sheep: SheepView, pillNotice: PillNotice) {
         <span
           className={`island-pill-text ${pillNotice.ok ? "island-pill-ok" : "island-pill-err"}`}
         >
-          {pillNotice.text}
+          {pillNotice.ok && <Icon name="check" size={14} />} {pillNotice.text}
         </span>
       </div>
     </div>

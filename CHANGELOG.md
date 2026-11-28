@@ -1,5 +1,20 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.17] - 2026-11-28
+
+### Değişti
+- Kısaltma her yerde (liste, ada, komut paleti, ayarlar) klavye tuşu görünümünde.
+- Etiket ve düğmeler cümle düzeninde: "Kullanıcı adı", "Kural ekle", "Pano geçmişi".
+- Yazılar daha sakin: başlıklar yarı kalın, diğer vurgular orta kalınlıkta. Düzenleyicide verdiğiniz kalınlık değişmez.
+- "+", "←", "✓" işaretleri yerine tek tip çizgi simgeler.
+- Vurgu rengi ana eylemde, seçimde ve anahtarlarda kalır; "Değişken ekle", "Kural ekle" gibi yazı düğmeleri ve sürüm etiketleri nötr renkte.
+- Arama kutularında yalnız "Ara" yazar; dar pencerede kesilmez.
+- Görünüm önizlemesinin zemini düz; koyu temada Windows vurgusu okunamazsa mor yerine Windows mavisi kullanılır.
+- Bildirim ve tanıtım metinlerinde ünlem yok.
+
+### Düzeltildi
+- Ada önizlemesinde ifade metni iki kez yazılmıyor.
+
 ## [1.5.16] - 2026-11-28
 
 ### Eklendi

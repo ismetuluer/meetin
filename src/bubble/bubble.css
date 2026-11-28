@@ -29,7 +29,7 @@
   background: var(--vurgu);
   color: var(--vurgu-ustu);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   box-shadow: var(--golge-4);
   animation: bubblePop var(--yay-sure-kisa) var(--yay-egri) both;

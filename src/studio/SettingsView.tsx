@@ -30,6 +30,7 @@ import type {
   UpdateInstallResult,
 } from "./types";
 import "./settings.css";
+import { Icon } from "../design/Icon";
 
 type SettingsSection =
   | "general"
@@ -382,7 +383,7 @@ export function SettingsView({
                   <div className="muted small">{status?.data_dir || "—"}</div>
                 </div>
                 <div className="row-actions">
-                  <span className="badge">v{status?.version ?? "1.1.0"}</span>
+                  {status?.version && <span className="badge">v{status.version}</span>}
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -1138,7 +1139,7 @@ export function SettingsView({
                     setNewProc("");
                   }}
                 >
-                  {t("settings.addProcess")}
+                  <Icon name="plus" /> {t("settings.addProcess")}
                 </button>
                 <button
                   type="button"
@@ -1204,7 +1205,7 @@ export function SettingsView({
                             }
                           }}
                         >
-                          {already ? "✓ " : "+ "}
+                          <Icon name={already ? "check" : "plus"} size={14} />
                           {app.process_name}
                         </button>
                       );

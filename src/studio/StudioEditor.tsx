@@ -30,6 +30,7 @@ import {
 } from "./studioHelpers";
 import type { StudioEditorState } from "./useStudioEditor";
 import type { PhraseRecord } from "./types";
+import { Icon } from "../design/Icon";
 
 type SetMessage = Dispatch<SetStateAction<string | null>>;
 
@@ -150,7 +151,7 @@ export function StudioEditor({
             className="btn btn-primary"
             onClick={() => requestNewDraft()}
           >
-            + {t("toolbar.newPhrase")}
+            <Icon name="plus" /> {t("toolbar.newPhrase")}
           </button>
         </div>
       ) : (
