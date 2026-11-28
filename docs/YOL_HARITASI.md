@@ -257,16 +257,23 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Yapılacaklar:** (1) Teşhis günlüğü (tuş içermez): odak sorgusu süresi ve takılması, genişletmenin neden atlandığı (sayaçlar `hook.stats`'a). (2) UIA zaman sınırı (`IUIAutomation2` bağlantı/işlem süresi); `Unknown` belirli bir süreyi aşarsa `Normal` sayılır (genişletme anındaki ikinci parola denetimi sürer). (3) Takılan sorgu yeni iş parçacığıyla aşılır. (4) Nöbetçinin yanlış alarmları (kilit ekranı, güvenli masaüstü) ayıklanır. (5) Arkadaştan v1.5.18 ile yeni günlük.
 - **Ajan:** Opus (kanca, UIA). **Test:** Oto: zaman aşımı durum makinesi · Elle: yanıt vermeyen pencere benzetimiyle.
 - **Yapılan (Opus):**
-  - **Teşhis doğrulandı.** Gerçekten donan pencereyle (UI iş parçacığı yerel `Sleep`, `Responding=False`) v1.5.17'de "zqx" Not Defteri'nde hiç genişlemedi; v1.5.18 geliştirme sürümünde genişledi.
+  - **Bir neden doğrulandı.** Gerçekten donan pencereyle (UI iş parçacığı yerel `Sleep`, `Responding=False`), aynı adımlarla:
+    - v1.5.17'de "zqx" Not Defteri'nde hiç genişlemedi (kısaltma olduğu gibi kaldı).
+    - v1.5.18 geliştirme sürümünde 8 denemenin 8'inde genişleme tetiklendi (kısaltma silindi).
+    - Geliştirme sürümü denemelerinde donmuş pencerenin odakta olduğu PID ile ayrıca doğrulanmadı.
+    - Arkadaşın günlüğündeki `hook.stalled` → `reinstalled` deseni bu nedenle açıklanmıyor (bkz. Kalan).
   - **Odak sorgusu süre sınırlı.** `hook/probe.rs` `TimedProbe` sorguyu ayrı iş parçacığında yapar:
     - Süre 500 ms (genişletme anında 400 ms).
     - Takılan iş parçacığı bırakılır; en çok 4 takılı iş parçacığı tutulur.
     - Kurulum (COM, UIA) süreye sayılmaz; ayrı 3 sn sınırı var.
     - `IUIAutomation2` bağlantı ve işlem süreleri 1 sn / 2 sn.
   - **Süre dolunca odak durumu.** Durum o odak için `Unknown` kalır (tuşa dokunulmaz). Geç yanıt gelir ve odak değişmemişse uygulanır; yavaş açılan parola kutusu da sonradan tanınır. Takılı iş parçacığı sınırında eski kural geçerli: bilinmiyorsa parola değil.
-  - **Meetin'in kendi penceresi sorulmaz.** Arayüzünde parola alanı yok; açılışta meşgulken yanlış süre aşımı yazılıyordu.
+  - **Meetin'in kendi penceresi sorulmaz.** Arayüzünde parola alanı yok; kendi UI iş parçacığı meşgulken boşuna beklenmesin. (Açılıştaki tek `uia.timeout` bundan değil, Chromium'dan çıktı.)
   - **Nöbetçi düzeltmesi.** Giriş güvenli masaüstündeyse (kilit, UAC) "düşme" sayılmaz.
-  - **Yapıştırma.** Ctrl+V basış/bırakış ayrı gönderilir, arada 30 ms. Donmuş program varken Not Defteri'nde her seferinde çıkan "v", 4 denemede 1'e indi.
+  - **Yapıştırma.** Ctrl+V basış/bırakış ayrı gönderilir, arada 30 ms.
+    - Önce: donmuş program varken Not Defteri'nde yapıştırma her denemede başarısızdı ("v" ya da boş).
+    - Sonra: 7 denemede 4 başarılı, 3 başarısız (1 "v", 2 boş; birinde önceki Enter da kayboldu).
+    - Başarısız olunca yazılan kısaltma silinmiş, metin gelmemiş olur.
   - **Günlük (yalnız sayı).**
     - `uia.timeout`: dakikada en çok bir.
     - `clipboard.not_rendered`: hedef panoyu okumadı.
@@ -277,7 +284,10 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Kalan:**
   - Donmuş program varken pano yoluyla yapıştırmada ara sıra "v" ya da boş sonuç; kısa düz metin (SendInput) yolu etkilenmez. Neden henüz bilinmiyor (hedef V'yi işlerken Ctrl bırakılmış görünüyor). Arkadaşın v1.5.18 günlüğündeki `clipboard.not_rendered` sayısına göre ele alınacak.
   - Chromium tabanlı programlarda (Claude, tarayıcılar) erişilebilirlik ağacı ilk istekte kurulduğu için ilk sorgu 500 ms'yi aşabiliyor; `uia.timeout` bir kez yazılır, geç yanıt uygulanır.
-  - Arkadaştan v1.5.18 ile yeni günlük istenecek.
+  - **Kısa düz metin yolu (SendInput) gerçek ortamda denenmedi.** Not Defteri pano yolunu kullanıyor. Elle test: donmuş bir program açıkken Not Defteri dışında bir düzenleyicide (ör. Notepad++, Word) kısaltma yaz.
+  - **Açıklanmayan kanca düşmeleri.** Bu oturumda da `hook.stalled` → `reinstalled` görüldü (v1.5.17'de 54 sn, yeni kodda 96 sn). Odak sorgusu bunu açıklamıyor; kanca yeniden kuruluyor ama neden düştüğü bilinmiyor.
+  - **Takılı iş parçacığı sınırı.** Donmuş pencereye arka arkaya 4 kez geçilirse sınıra ulaşılır; o sürede iki parola denetimi de "parola değil" sayar. `uia_stuck`'ın sonradan 0'a döndüğü gerçek ortamda doğrulanmadı.
+  - **Arkadaştan v1.5.18 ile yeni günlük.** `hook.health` satırlarında `uia_stuck`, `unknown_focus_skips`, `reinstalls`; ayrıca `clipboard.not_rendered`. Tarayıcılar tek başına `uia.timeout` yazdırabilir, tek başına kanıt değildir.
 
 ### [ ] R4.7 · Küçük istekler — v1.5.19
 

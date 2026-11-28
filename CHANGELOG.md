@@ -3,8 +3,8 @@
 ## [1.5.18] - 2026-11-28
 
 ### Düzeltildi
-- Yanıt vermeyen (donan) bir program açıkken kısaltmalar artık her yerde genişlemeye devam ediyor. Önceden Meetin yeniden başlatılana kadar hiçbir kısaltma genişlemiyordu.
-- Yapıştırma ile yazılan ifadelerde (Not Defteri, uzun ve biçimli metin) sistem yavaşken metin yerine "v" yazılması büyük ölçüde azaldı.
+- Yanıt vermeyen (donan) bir programa odaklandıktan sonra kısaltmalar başka programlarda genişlemeye devam ediyor. Önceden program donuk kaldıkça hiçbir kısaltma genişlemiyordu.
+- Yapıştırma ile yazılan ifadelerde (Not Defteri, uzun ve biçimli metin) donan bir program açıkken metin yerine "v" yazılması azaldı; tamamen giderilmedi.
 - Kilit ekranı ve yönetici onayı (UAC) sırasında günlüğe yanlış "kanca düştü" kaydı yazılmıyor.
 
 ### Değişti
