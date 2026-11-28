@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { reportCaughtError } from "../errorReporting";
 import { listen } from "@tauri-apps/api/event";
@@ -35,6 +35,16 @@ import {
   type SidebarView,
   type SortMode,
 } from "./studioHelpers";
+import { PanelSplitter } from "./PanelSplitter";
+import {
+  LIST_MAX_PX,
+  LIST_MIN_PX,
+  SIDEBAR_MAX_PX,
+  SIDEBAR_MIN_PX,
+  clampListWidth,
+  clampSidebarWidth,
+  resolveLayout,
+} from "./panelLayout";
 import { useStudioEditor } from "./useStudioEditor";
 import { useStudioShortcuts } from "./useStudioShortcuts";
 import type {
@@ -89,6 +99,19 @@ export function StudioView() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     Boolean(initialPrefs.sidebarCollapsed),
   );
+  /** Kullanıcının seçtiği sütun genişlikleri; undefined varsayılan (R4.10) */
+  const [sidebarWidth, setSidebarWidth] = useState<number | undefined>(initialPrefs.sidebarWidth);
+  const [listWidth, setListWidth] = useState<number | undefined>(initialPrefs.listWidth);
+  /** Sağdaki ifade formu daraltılmış: liste boşalan yeri alır (R4.10) */
+  const [editorCollapsed, setEditorCollapsed] = useState<boolean>(
+    Boolean(initialPrefs.editorCollapsed),
+  );
+  const [windowWidth, setWindowWidth] = useState<number>(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const [view, setView] = useState<SidebarView>(initialPrefs.view ?? { kind: "all" });
   const [sortMode, setSortMode] = useState<SortMode>(initialPrefs.sortMode ?? "updated");
   const [query, setQuery] = useState("");
@@ -196,8 +219,11 @@ export function StudioView() {
       view,
       sortMode,
       selectedPhraseId: draft?.id ?? null,
+      sidebarWidth,
+      listWidth,
+      editorCollapsed,
     });
-  }, [sidebarCollapsed, view, sortMode, draft?.id]);
+  }, [sidebarCollapsed, view, sortMode, draft?.id, sidebarWidth, listWidth, editorCollapsed]);
 
   useEffect(() => {
     void loadAll();
@@ -330,12 +356,32 @@ export function StudioView() {
   const requestNewDraftVisible = useCallback(
     (prefillContent = "", prefillHtml: string | null = null) => {
       guardRef.current(() => {
+        setEditorCollapsed(false);
         leaveWideView();
         editorOpenNewDraft(prefillContent, prefillHtml);
       });
     },
     [editorOpenNewDraft, leaveWideView],
   );
+
+  /** Bir ifade açılırken daraltılmış form kendiliğinden açılır (R4.10) */
+  const requestEditVisible = useCallback(
+    (p: PhraseRecord) => {
+      setEditorCollapsed(false);
+      requestEdit(p);
+    },
+    [requestEdit],
+  );
+
+  const layout = resolveLayout({
+    windowWidth,
+    sidebarCollapsed,
+    sidebarWidth,
+    listWidth,
+    editorCollapsed,
+    wideView,
+    narrow: windowWidth < NARROW_SIDEBAR_PX,
+  });
 
   const listSelectable =
     view.kind !== "clipboard" && view.kind !== "stats" && view.kind !== "trash";
@@ -760,7 +806,13 @@ export function StudioView() {
         />
       ) : (
         <div
-          className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${wideView ? "is-wide-view" : ""}`}
+          className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${wideView ? "is-wide-view" : ""} ${editorCollapsed ? "is-editor-collapsed" : ""}`}
+          style={
+            {
+              "--col-sidebar": `${layout.sidebarPx}px`,
+              "--col-list": `${layout.listPx}px`,
+            } as CSSProperties
+          }
         >
           <StudioSidebar
             sidebarCollapsed={sidebarCollapsed}
@@ -815,10 +867,14 @@ export function StudioView() {
             swipedId={swipedId}
             setSwipedId={setSwipedId}
             openDraftId={draft?.id ?? null}
-            startEdit={requestEdit}
+            startEdit={requestEditVisible}
             openNewDraft={requestNewDraftVisible}
+            showEditorToggle={!wideView}
+            editorCollapsed={editorCollapsed}
+            onToggleEditor={() => setEditorCollapsed((c) => !c)}
             onConvertClipboard={(content, html) =>
               guardUnsaved(() => {
+                setEditorCollapsed(false);
                 setView({ kind: "all" });
                 editor.openNewDraft(content, html);
               })
@@ -829,6 +885,29 @@ export function StudioView() {
             setError={setError}
             setNotice={setNotice}
           />
+
+          {layout.canResizeSidebar && (
+            <PanelSplitter
+              label={t("studio.resizeSidebar")}
+              value={layout.sidebarPx}
+              left={layout.sidebarPx}
+              min={SIDEBAR_MIN_PX}
+              max={SIDEBAR_MAX_PX}
+              onChange={(px) => setSidebarWidth(clampSidebarWidth(px, windowWidth))}
+              onReset={() => setSidebarWidth(undefined)}
+            />
+          )}
+          {layout.canResizeList && (
+            <PanelSplitter
+              label={t("studio.resizeList")}
+              value={layout.listBasePx}
+              left={layout.sidebarPx + layout.listBasePx}
+              min={LIST_MIN_PX}
+              max={LIST_MAX_PX}
+              onChange={(px) => setListWidth(clampListWidth(px, windowWidth, layout.sidebarPx))}
+              onReset={() => setListWidth(undefined)}
+            />
+          )}
 
           {!wideView && (
             <StudioEditor
@@ -889,7 +968,7 @@ export function StudioView() {
           onSelectPhrase={(p) => {
             setPageMode("studio");
             setView({ kind: "all" });
-            requestEdit(p);
+            requestEditVisible(p);
           }}
           onClose={() => setShowPalette(false)}
         />
@@ -932,7 +1011,7 @@ export function StudioView() {
           phrases={phrases}
           activePhrases={activePhrases}
           folders={folders}
-          startEdit={requestEdit}
+          startEdit={requestEditVisible}
           openExport={openExport}
           handleFolderDrop={handleFolderDrop}
           handleBulkDelete={handleBulkDelete}

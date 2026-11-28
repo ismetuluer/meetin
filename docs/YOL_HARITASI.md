@@ -334,12 +334,18 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **Sınırlama:** Satırlar tam genişlikte olduğu için kutu yalnız son satırın altındaki boş alandan başlar; liste paneli dolduruyorsa boş alan yok. Kenara gelince otomatik kaydırma yok.
   - **R4.11'e ertelendi:** "Kapalı klasörün üzerinde bekleyince açılır" ağaç gerektiriyor.
 
-### [ ] R4.10 · Boyutlanan paneller ve yaylı form — v1.5.22
+### [x] R4.10 · Boyutlanan paneller ve yaylı form — v1.5.22
 
 - Kenar çubuğu, liste ve form arasındaki sınırlar sürüklenerek değiştirilir; en küçük genişlikler korunur (üst üste binme ve kesilme yok), genişlikler hatırlanır, çift tıkla varsayılana döner.
 - Sağdaki ifade formu kenar çubuğu gibi yaylı açılıp kapanır; kapalıyken liste genişler.
 - R3.0g mikro animasyonları bu adımda ve R4.11'de birlikte seçilir.
 - **Ajan:** Sonnet · Opus denetim.
+- **Yapılan (Sonnet; Opus denetimi):**
+  - `panelLayout.ts` (saf sınırlama, 10 test), `PanelSplitter.tsx` (`role="separator"`, ok tuşları 16 px, çift tık sıfırlar), genişlikler ve form durumu `UiPrefs`'te (bozuk kayıt varsayılana döner).
+  - Sınırlar: kenar çubuğu 180–360, liste ≥ 240, form ≥ 360; pencere küçülünce yeniden sınırlanır. Dar pencerede ve kapalı kenar çubuğunda ilgili ayırıcı gizli.
+  - Yaylı açılış ortak `--yay-egri` / `--yay-sure-kisa` belirteçleriyle (R3.0g mikro animasyon kuralı: kendi eğrisi yok); `prefers-reduced-motion` ile kapalı. Kapalı formda taslak korunur.
+  - **Uygulamada denendi (Opus):** liste ayırıcısı sürüklendi, çift tıkla sıfırlandı; form kapatıldı, satıra tıklayınca açıldı; kenar çubuğu ayırıcısı sürüklenip sıfırlandı. Vitest 196, tsc temiz.
+  - **Bilinen:** Pencere boyutu değişirken sütunlar da yumuşak geçişle izler (hafif gecikme).
 
 ### [ ] R4.11 · İç içe klasörler — v1.5.23
 

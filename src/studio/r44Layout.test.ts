@@ -97,7 +97,8 @@ describe("dar pencere ve simgeler (R4.4, Saul ekran görüntüsü)", () => {
   it("düzenleyici dar genişlikte tek sütuna iner, liste sütunu daralır", () => {
     expect(studioCss).toContain("container-type: inline-size");
     expect(studioCss).toContain("@container (max-width: 460px)");
-    expect(studioCss).toContain("clamp(240px, 28vw, 360px)");
+    // R4.10: genişlik artık --col-list değişkeninden gelir; CSS'teki clamp yalnız yedek varsayılan
+    expect(studioCss).toContain("--col-list: clamp(240px, 28vw, 360px)");
     const title = studioCss.slice(studioCss.indexOf(".detail-title-wrap {"));
     expect(title.slice(0, title.indexOf("}"))).toContain("min-width: 0");
   });

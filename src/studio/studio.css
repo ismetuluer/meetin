@@ -175,23 +175,95 @@ html.has-mica-backdrop .fluent-detail-col {
 .fluent-workspace {
   flex: 1;
   display: grid;
-  /* Liste sütunu dar pencerede 240 px'e kadar daralır; düzenleyiciye yer kalır (R4.4) */
-  grid-template-columns: 224px clamp(240px, 28vw, 360px) minmax(0, 1fr);
+  /* Sütun genişlikleri StudioView'dan gelir (R4.10): --col-sidebar, --col-list.
+     Varsayılan liste genişliği pencerenin %28'i, 240-360 px arası (panelLayout.ts) */
+  --col-sidebar: 224px;
+  --col-list: clamp(240px, 28vw, 360px);
+  grid-template-columns: var(--col-sidebar) var(--col-list) minmax(0, 1fr);
+  position: relative;
   min-height: 0;
+  /* Yaylı açılışta (ortak yay: --yay-egri, hafif aşım) liste kısa süre taşabilir; taşan kısım kırpılır */
+  overflow: hidden;
   transition: grid-template-columns var(--yay-sure-kisa) var(--yay-egri);
 }
 
-.fluent-workspace.is-sidebar-collapsed {
-  grid-template-columns: 56px clamp(240px, 28vw, 360px) minmax(0, 1fr);
+/* Sürüklerken genişlik parmağı/imleci gecikmeden izler */
+.fluent-workspace:has(.panel-splitter.is-dragging) {
+  transition: none;
 }
 
 /* Pano, istatistik, çöp kutusu: liste sağdaki boş paneli de kullanır (R4.4) */
 .fluent-workspace.is-wide-view {
-  grid-template-columns: 224px minmax(0, 1fr);
+  grid-template-columns: var(--col-sidebar) minmax(0, 1fr);
 }
 
-.fluent-workspace.is-wide-view.is-sidebar-collapsed {
-  grid-template-columns: 56px minmax(0, 1fr);
+/* Sütunlar arası sürüklenebilir ayırıcı (R4.10): geniş tutma alanı, ince çizgi */
+.panel-splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+  transition: left var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.panel-splitter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background var(--yay-sure-kisa) ease-out;
+}
+
+.panel-splitter:hover::after,
+.panel-splitter:focus-visible::after,
+.panel-splitter.is-dragging::after {
+  background: var(--vurgu);
+}
+
+.fluent-workspace:has(.panel-splitter.is-dragging) .panel-splitter {
+  transition: none;
+}
+
+/* Sağdaki ifade formu daraltılınca liste boşalan yeri alır (R4.10) */
+.fluent-workspace .fluent-detail-col {
+  opacity: 1;
+  transition: opacity var(--yay-sure-kisa) ease-out;
+}
+
+.fluent-workspace.is-editor-collapsed:not(.is-wide-view) .fluent-detail-col {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Kapanırken önce soluklaşır, sonra odak sırasından çıkar */
+  transition:
+    opacity var(--yay-sure-kisa) ease-out,
+    visibility 0s linear var(--yay-sure-kisa);
+}
+
+.fluent-workspace.is-editor-collapsed:not(.is-wide-view) .fluent-list-col {
+  border-right: none;
+}
+
+.editor-toggle-btn[aria-pressed="false"] {
+  color: var(--metin-ikincil);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fluent-workspace,
+  .panel-splitter,
+  .fluent-workspace .fluent-detail-col,
+  .fluent-workspace.is-editor-collapsed:not(.is-wide-view) .fluent-detail-col {
+    transition: none;
+  }
 }
 
 .fluent-workspace.is-wide-view .fluent-list-col {

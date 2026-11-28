@@ -1,4 +1,11 @@
 import { t } from "../i18n";
+import {
+  LIST_MAX_PX,
+  LIST_MIN_PX,
+  SIDEBAR_MAX_PX,
+  SIDEBAR_MIN_PX,
+  sanitizeWidth,
+} from "./panelLayout";
 import type { ExportFormat } from "./ExportDialog";
 import type {
   CaseMode,
@@ -103,12 +110,25 @@ export interface UiPrefs {
   view?: SidebarView;
   sortMode?: SortMode;
   selectedPhraseId?: number | null;
+  /** Sütun genişlikleri (R4.10); yoksa varsayılan */
+  sidebarWidth?: number;
+  listWidth?: number;
+  /** Sağdaki ifade formu daraltılmış (R4.10) */
+  editorCollapsed?: boolean;
 }
 
 export function loadUiPrefs(): UiPrefs {
   try {
     const raw = window.localStorage.getItem(UI_PREFS_KEY);
-    return raw ? (JSON.parse(raw) as UiPrefs) : {};
+    if (!raw) return {};
+    const prefs = JSON.parse(raw) as UiPrefs;
+    // Eski ya da bozuk kayıtta genişlikler doğrulanır (R4.10)
+    return {
+      ...prefs,
+      sidebarWidth: sanitizeWidth(prefs.sidebarWidth, SIDEBAR_MIN_PX, SIDEBAR_MAX_PX),
+      listWidth: sanitizeWidth(prefs.listWidth, LIST_MIN_PX, LIST_MAX_PX),
+      editorCollapsed: prefs.editorCollapsed === true,
+    };
   } catch {
     return {};
   }

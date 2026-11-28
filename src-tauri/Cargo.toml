@@ -1,6 +1,6 @@
 [package]
 name = "meetin"
-version = "1.5.21"
+version = "1.5.22"
 description = "Meetin — Windows için akıllı metin genişletici"
 authors = ["Meetin Contributors"]
 edition = "2021"

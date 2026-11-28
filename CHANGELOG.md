@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.22] - 2026-11-29
+
+### Eklendi
+- Kenar çubuğu, ifade listesi ve form arasındaki sınırlar sürüklenerek genişletilip daraltılabilir; sütunlar en küçük genişliklerinin altına inmez, üst üste binmez. Genişlikler hatırlanır; sınıra çift tıklayınca varsayılana döner. Ok tuşlarıyla da ayarlanır.
+- İfade formu, listenin başlığındaki düğmeyle yaylı bir hareketle kapatılıp açılabilir; kapalıyken liste genişler. Bir ifadeyi açınca ya da yeni ifade başlatınca form kendiliğinden açılır.
+
 ## [1.5.21] - 2026-11-29
 
 ### Eklendi

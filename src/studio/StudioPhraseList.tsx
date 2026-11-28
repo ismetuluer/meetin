@@ -53,6 +53,10 @@ interface StudioPhraseListProps {
   openDraftId: number | null;
   startEdit: (p: PhraseRecord) => void;
   openNewDraft: (prefillContent?: string, prefillHtml?: string | null) => void;
+  /** Sağdaki ifade formunu aç/kapat düğmesi (geniş görünümlerde form yok) (R4.10) */
+  showEditorToggle: boolean;
+  editorCollapsed: boolean;
+  onToggleEditor: () => void;
   onConvertClipboard: (content: string, html: string | null) => void;
   setContextMenu: Dispatch<SetStateAction<ContextMenuState>>;
   handleSoftDelete: (id: number) => Promise<void>;
@@ -83,6 +87,9 @@ export function StudioPhraseList({
   openDraftId,
   startEdit,
   openNewDraft,
+  showEditorToggle,
+  editorCollapsed,
+  onToggleEditor,
   onConvertClipboard,
   setContextMenu,
   handleSoftDelete,
@@ -259,6 +266,18 @@ export function StudioPhraseList({
             >
               <Icon name="plus" /> {t("toolbar.newPhrase")}
             </button>
+            {showEditorToggle && (
+              <button
+                type="button"
+                className="icon-btn editor-toggle-btn"
+                aria-pressed={!editorCollapsed}
+                aria-label={editorCollapsed ? t("studio.expandEditor") : t("studio.collapseEditor")}
+                title={editorCollapsed ? t("studio.expandEditor") : t("studio.collapseEditor")}
+                onClick={onToggleEditor}
+              >
+                <Icon name="panelRight" />
+              </button>
+            )}
           </div>
         )}
       </div>

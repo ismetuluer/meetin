@@ -27,7 +27,7 @@ describe("elle kaydetme (R4.3, otomatik kayıt iptal)", () => {
   });
 
   it("listeden açma ve yeni taslak kaydedilmemiş değişikliği sorar", () => {
-    expect(viewSource).toContain("startEdit={requestEdit}");
+    expect(viewSource).toContain("startEdit={requestEditVisible}");
     expect(viewSource).toContain("openNewDraft={requestNewDraftVisible}");
     expect(viewSource).toContain("<UnsavedChangesDialog");
     // Ada'dan gelen yeni taslak da koruyucudan geçer
