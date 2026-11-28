@@ -250,8 +250,51 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Ajan:** Opus (ana oturum; aynı CSS ve metin dosyaları, sırayla).
 - **Yapılan:** `tokens.css`: başlıklar 600, arayüz `strong`/`b` 600 (contenteditable hariç); CSS'teki 700/800 değerleri 600/500 (yalnız basket oyununun skor ve "SÜPER BASKET!" yazısı kaldı). `tr.json`/`en.json`: 80'e yakın etiket cümle düzenine (harf düzeni örnekleri, tuş adları ve özel adlar korundu), arama yazısı "Ara", ünlemler kaldırıldı, kullanılmayan 3 anahtar silindi. Yeni `src/design/Icon.tsx` (plus, arrowLeft, check; 16 px, 1.5 çizgi), 11 yerde yazı karakterinin yerine. `.link-btn` ve `.badge` nötr, `.rule-kind` metin rengi; Görünüm önizlemesi düz zemin; koyu tema yedek vurgusu #60cdff. `.abbr-chip` tuş görünümü `tokens.css`'e taşındı (ada penceresi studio.css yüklemiyordu), seçili satırda nötr; ada sonuç listesi ve "Tab" işareti aynı aileden. Ada önizlemesinde içerikle aynı açıklama gizlenir. Ayarlar'da sürüm yüklenmeden "v1.1.0" yazan yedek değer kaldırıldı. **Test:** `tsc` temiz · Vitest 149 (yeni `r45Unslop.test.ts`: kalınlık taraması, cümle düzeni, ünlem, simge karakterleri, nötr renkler, gradyan/mor, tuş görünümü, ada tekrarı) · gerçek uygulamada (dev): Studio, Ayarlar › Genel ve Görünüm, ada. Öneri olarak bırakılan: Studio listesinde de açıklama içerikle aynıysa ikinci satır tekrar ediyor.
 
+### [ ] R4.6 · Kısaltmalar bir süre sonra genişlemiyor (arkadaş günlüğü, v1.5.7) — v1.5.18
+
+- **Kaynak:** Saul'un arkadaşının günlüğü: kısaltmalar bir süre sonra genişlemiyor, yeniden başlatınca düzeliyor (Saul: "kısaltmalar genişlemiyor"). Günlükte onlarca `hook.stalled` → `hook.reinstalled ok=true`, ardından aynı düşüş tekrar; sık `app.previous_session_unclean` (zorla kapatma).
+- **Şüphe:** Odak değişince `meetin-focus` iş parçacığı UIA ile "parola kutusu mu" diye sorar; sonuç gelene kadar durum `Unknown` ve kanca her tuşu geçirir. Yanıt vermeyen bir programda UIA çağrısı uzun süre ya da hiç dönmezse durum `Unknown`'da kalır, genişletme yeniden başlatmaya kadar durur.
+- **Yapılacaklar:** (1) Teşhis günlüğü (tuş içermez): odak sorgusu süresi ve takılması, genişletmenin neden atlandığı (sayaçlar `hook.stats`'a). (2) UIA zaman sınırı (`IUIAutomation2` bağlantı/işlem süresi); `Unknown` belirli bir süreyi aşarsa `Normal` sayılır (genişletme anındaki ikinci parola denetimi sürer). (3) Takılan sorgu yeni iş parçacığıyla aşılır. (4) Nöbetçinin yanlış alarmları (kilit ekranı, güvenli masaüstü) ayıklanır. (5) Arkadaştan v1.5.18 ile yeni günlük.
+- **Ajan:** Opus (kanca, UIA). **Test:** Oto: zaman aşımı durum makinesi · Elle: yanıt vermeyen pencere benzetimiyle.
+
+### [ ] R4.7 · Küçük istekler — v1.5.19
+
+- Tek çarpma sesi: `universfield-impact-thud-291047.mp3` kaldırılır.
+- İfade listesi başlığındaki dışa aktar simgesi kaldırılır (Dışa aktar menüde ve paletinde kalır).
+- Arayüz yazıları fareyle seçilemez (`user-select: none`); yalnız giriş alanları, düzenleyici ve ifade içeriği seçilebilir.
+- Liste satırında harf uyumu rozeti (ifadenin modu küçük tuş simgesiyle).
+- Listede açıklama içeriğin ilk satırıyla aynıysa ikinci satır tekrar etmez (R4.5 önerisi).
+- Klasör renk seçicisinde renk örnekleri boş görünüyor (Saul) — düzeltilir.
+- **Ajan:** Sonnet (arayüz) · Opus denetim.
+
+### [ ] R4.8 · Toplu harf uyumu — v1.5.20
+
+- Sağ tık › Harf uyumu › (üç mod) seçili ifadelerin hepsine uygulanır; tek işlemde, sürüm geçmişine yazılır, bildirimde "Geri al".
+- **Ajan:** Opus (DB toplu güncelleme).
+
+### [ ] R4.9 · Sürükle-bırak ve fareyle seçim — v1.5.21
+
+- **Karar (Saul):** Bırakınca taşır; `Ctrl` basılıysa kopyası (aynı ifade o klasöre de eklenir). Klasör bir yer göstericidir: bir ifade birden çok klasörde olabilir.
+- Sürüklerken imlecin yanında hedefi söyleyen küçük etiket ("Liderler'e taşı" / "Liderler'e kopyala"); kapalı klasörün üzerinde bekleyince açılır; bırakılan ifade kısa süre vurgulanır (`gif/brandbird.gif` tarzı).
+- Listenin boş yerinden sürükleyince seçim kutusu (çoklu seçim); ifade satırından sürüklemek taşımaya devam eder.
+- **Ajan:** Sonnet · Opus denetim.
+
+### [ ] R4.10 · Boyutlanan paneller ve yaylı form — v1.5.22
+
+- Kenar çubuğu, liste ve form arasındaki sınırlar sürüklenerek değiştirilir; en küçük genişlikler korunur (üst üste binme ve kesilme yok), genişlikler hatırlanır, çift tıkla varsayılana döner.
+- Sağdaki ifade formu kenar çubuğu gibi yaylı açılıp kapanır; kapalıyken liste genişler.
+- R3.0g mikro animasyonları bu adımda ve R4.11'de birlikte seçilir.
+- **Ajan:** Sonnet · Opus denetim.
+
+### [ ] R4.11 · İç içe klasörler — v1.5.23
+
+- **Şartname:** §3 "iç içe klasör" (sol: klasör ağacı). DB'de `folders.parent_id` var; arayüz yok.
+- **Karar (Saul):** Görünüm `gif/brandbird.gif` tarzı ağaç: yumuşak açılıp kapanma, sürüklerken hedef etiketi, üzerinde bekleyince açılma, yerinde ad değiştirme. Klasörler de sürükle-bırakla taşınır. Üst klasör açılınca alt klasörlerdeki ifadeler de listelenir.
+- Döngü engeli (klasör kendi altına taşınamaz), silmede alt klasörler, dışa/içe aktarmada klasör yolu (`Liderler/Dışişleri bakanları`).
+- **Ajan:** Opus (DB, taşıma kuralları) · Sonnet (ağaç arayüzü, animasyon) · Opus denetim.
+
 ---
 
 ## Açık kararlar (Saul)
 
-- A6: fırlatma/çarpma sesleri varsayılan açık kalsın mı?
+- ~~A6: fırlatma/çarpma sesleri varsayılan açık kalsın mı?~~ **Karar (Saul, 2026-11-28):** açık kalır.
