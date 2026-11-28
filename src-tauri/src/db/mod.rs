@@ -69,6 +69,13 @@ pub struct NewPhrase {
     pub tags: Vec<String>,
 }
 
+/// Tek ifadenin harf uyumu (toplu değişiklik ve geri alma, R4.8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaseModeChange {
+    pub id: i64,
+    pub case_mode: CaseMode,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdatePhrase {
     pub id: i64,
@@ -563,6 +570,43 @@ impl Storage {
         drop(conn);
         self.get_phrase(input.id)?
             .ok_or(DbError::NotFound(input.id))
+    }
+
+    /// Birden çok ifadenin harf uyumunu tek işlemde değiştirir (R4.8). Önceki modları
+    /// döndürür; "Geri al" aynı fonksiyonla bunları geri yazar. Biri bulunamazsa hiçbiri
+    /// değişmez. Harf uyumu sürüm geçmişinde tutulmadığı için oraya kayıt düşülmez.
+    pub fn set_case_modes(
+        &self,
+        changes: &[CaseModeChange],
+    ) -> Result<Vec<CaseModeChange>, DbError> {
+        let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let tx = conn.transaction()?;
+        let mut previous = Vec::with_capacity(changes.len());
+        for change in changes {
+            let prev: Option<String> = tx
+                .query_row(
+                    "SELECT case_mode FROM phrases WHERE id = ?1",
+                    params![change.id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let Some(prev) = prev else {
+                return Err(DbError::NotFound(change.id));
+            };
+            let prev = CaseMode::parse(&prev);
+            if prev != change.case_mode {
+                tx.execute(
+                    "UPDATE phrases SET case_mode = ?1, updated_at = datetime('now') WHERE id = ?2",
+                    params![change.case_mode.as_str(), change.id],
+                )?;
+            }
+            previous.push(CaseModeChange {
+                id: change.id,
+                case_mode: prev,
+            });
+        }
+        tx.commit()?;
+        Ok(previous)
     }
 
     /// İfadeyi sürükle-bırak ile klasöre taşır veya `copy = true` ise hedef klasöre de ekler.
@@ -1728,6 +1772,79 @@ mod tests {
             .unwrap();
         assert_eq!(restored.content, "İlk metin");
         assert_eq!(storage.list_phrase_versions(created.id).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn toplu_harf_uyumu_degisir_ve_geri_alinir() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let mk = |abbr: &str, mode: CaseMode| {
+            storage
+                .create_phrase(&NewPhrase {
+                    abbr: abbr.to_string(),
+                    content: "metin".to_string(),
+                    content_html: None,
+                    description: String::new(),
+                    folder_id: None,
+                    folder_ids: vec![],
+                    case_mode: mode,
+                    shortcut: None,
+                    tags: vec![],
+                })
+                .unwrap()
+        };
+        let a = mk("ta", CaseMode::MatchTyped);
+        let b = mk("tb", CaseMode::ExactMatch);
+        let mode_of = |id: i64| storage.get_phrase(id).unwrap().unwrap().case_mode;
+
+        let previous = storage
+            .set_case_modes(&[
+                CaseModeChange {
+                    id: a.id,
+                    case_mode: CaseMode::KeepOriginal,
+                },
+                CaseModeChange {
+                    id: b.id,
+                    case_mode: CaseMode::KeepOriginal,
+                },
+            ])
+            .unwrap();
+        assert_eq!(mode_of(a.id), CaseMode::KeepOriginal);
+        assert_eq!(mode_of(b.id), CaseMode::KeepOriginal);
+        assert_eq!(
+            previous,
+            vec![
+                CaseModeChange {
+                    id: a.id,
+                    case_mode: CaseMode::MatchTyped
+                },
+                CaseModeChange {
+                    id: b.id,
+                    case_mode: CaseMode::ExactMatch
+                },
+            ]
+        );
+        // Harf uyumu sürüm geçmişine yazılmaz
+        assert!(storage.list_phrase_versions(a.id).unwrap().is_empty());
+
+        // Geri al: önceki modlar aynı fonksiyonla geri yazılır
+        storage.set_case_modes(&previous).unwrap();
+        assert_eq!(mode_of(a.id), CaseMode::MatchTyped);
+        assert_eq!(mode_of(b.id), CaseMode::ExactMatch);
+
+        // Biri yoksa hiçbiri değişmez
+        let err = storage.set_case_modes(&[
+            CaseModeChange {
+                id: a.id,
+                case_mode: CaseMode::ExactMatch,
+            },
+            CaseModeChange {
+                id: 99_999,
+                case_mode: CaseMode::ExactMatch,
+            },
+        ]);
+        assert!(err.is_err());
+        assert_eq!(mode_of(a.id), CaseMode::MatchTyped);
     }
 
     #[test]

@@ -307,10 +307,19 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **R4.6 düzeltmesi:** v1.5.18'de süre dolan UIA iş parçacığı atılıp yenisi kuruluyordu. Yeni istemcinin Chromium tabanlı programlara ilk sorusu yavaş olduğundan süre aşımı kendini besliyordu (kurulu v1.5.18 ~40 dakikada 146 `uia.timeout`). Sonunda dönen iş parçacığı artık yedeğe alınıp yeniden kullanılıyor. Geliştirme sürümünde ilk ~10 dakikada açılıştaki 1 kayıt dışında `uia.timeout` görülmedi (kullanım farklı, kesin karşılaştırma değil).
   - **Test:** `r47Small.test.ts`; probe'a yeniden kullanım testi. Vitest 154, cargo 129 + 2 + 7, clippy temiz.
 
-### [ ] R4.8 · Toplu harf uyumu — v1.5.20
+### [x] R4.8 · Toplu harf uyumu — v1.5.20
 
 - Sağ tık › Harf uyumu › (üç mod) seçili ifadelerin hepsine uygulanır; tek işlemde, sürüm geçmişine yazılır, bildirimde "Geri al".
 - **Ajan:** Opus (DB toplu güncelleme).
+- **Yapılan (Opus):**
+  - `set_phrases_case_mode` tek işlemde (transaction) yazar ve önceki modları döndürür. "Geri al" aynı komutla eski modları geri yazar. Biri bulunamazsa hiçbiri değişmez. Ardından eşleştirici yenilenir.
+  - **Sürüm geçmişi [Ö]:** Sürüm tablosu harf uyumunu saklamıyor (yalnız kısaltma, içerik, açıklama). Oraya yazılan kayıt geri yüklendiğinde modu geri getirmezdi; geri dönüş yolu bildirimdeki "Geri al".
+  - **Sağ tık menüsü:** "Harf uyumu" başlığı altında üç mod (simge + ad, ipucunda açıklama). Seçimin hepsi o moddaysa işaretli.
+  - **Açık düzenleyici:** Açık ifade değişikliğe dahilse düzenleyici eşitlenir; kaydedilmemiş değişiklik varsa yalnız bu alan güncellenir. Eski modla kaydedip toplu değişikliği ezmez.
+  - **Geri al:** Silme ve harf uyumu aynı "Geri al" akışını kullanıyor.
+  - **Yan etki:** Değişen ifadelerin "son düzenleme" zamanı güncellenir; "Son düzenlenen" sıralamasında üste çıkar.
+  - **Uygulamada denendi:** 2 ifade seçildi, Aa yapıldı (satır rozetleri ve açık düzenleyici değişti, kaydedilmemiş değişiklik oluşmadı), "Geri al" ile A='ya döndü. Silme + "Geri al" da çalışıyor. Yeni modla yazarak genişletme denenmedi (eşleştirici her değişiklikte yenileniyor).
+  - **Test:** DB testi (değiştir, geri al, biri yoksa hiçbiri değişmez); `r48BulkCase.test.ts`. Vitest 158, cargo 130 + 2 + 7, clippy temiz.
 
 ### [ ] R4.9 · Sürükle-bırak ve fareyle seçim — v1.5.21
 

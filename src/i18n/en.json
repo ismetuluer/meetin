@@ -541,6 +541,8 @@
   "studio.copyCaseMenu": "Copy with letter case",
   "studio.deletedNotice": "{count} phrase(s) moved to trash",
   "studio.restoredNotice": "{count} phrase(s) restored",
+  "studio.caseModeBulkDone": "Letter case set to {mode} for {count} phrase(s)",
+  "studio.caseModeBulkUndone": "Letter case restored for {count} phrase(s)",
   "studio.undo": "Undo",
   "settings.mascotHideFullscreen": "Hide in full screen",
   "settings.mascotHideFullscreenDesc": "Hides the mascot while a video, presentation or game is full screen. When off, the mascot always stays on top."

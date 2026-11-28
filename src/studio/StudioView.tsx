@@ -20,6 +20,7 @@ import { StudioSidebar } from "./StudioSidebar";
 import { StudioTopbar } from "./StudioTopbar";
 import { createExportFile, downloadBlob } from "./studioExport";
 import {
+  CASE_MODE_SYMBOLS,
   EMPTY_DRAFT,
   filterClipboardItems,
   filterDisplayedPhrases,
@@ -38,6 +39,8 @@ import { useStudioEditor } from "./useStudioEditor";
 import { useStudioShortcuts } from "./useStudioShortcuts";
 import type {
   AppSettingsDto,
+  CaseMode,
+  CaseModeChange,
   CsvImportSummary,
   FolderRecord,
   ImportedPhraseItem,
@@ -96,10 +99,13 @@ export function StudioView() {
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  /** Son silinen ifadeler: bildirimdeki "Geri al" bunları çöpten geri getirir (R4.4) */
-  const [undoDelete, setUndoDelete] = useState<{ ids: number[]; text: string } | null>(null);
+  /** Bildirimdeki "Geri al" (R4.4 silme, R4.8 toplu harf uyumu): son işlemi geri çevirir */
+  const [undoAction, setUndoAction] = useState<{
+    text: string;
+    run: () => Promise<void>;
+  } | null>(null);
   /** "Geri al" yalnız kendi bildirimi görünürken sunulur */
-  const undoDeleteIds = undoDelete && undoDelete.text === notice ? undoDelete.ids : null;
+  const activeUndo = undoAction && undoAction.text === notice ? undoAction : null;
 
   // Dar pencerede kenar çubuğu kendiliğinden daralır, genişleyince eski haline döner (R4.4)
   const sidebarCollapsedRef = useRef(sidebarCollapsed);
@@ -279,12 +285,12 @@ export function StudioView() {
     const timer = window.setTimeout(
       () => {
         setNotice(null);
-        setUndoDelete(null);
+        setUndoAction(null);
       },
-      undoDeleteIds ? UNDO_NOTICE_MS : NOTICE_MS,
+      activeUndo ? UNDO_NOTICE_MS : NOTICE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [notice, undoDeleteIds]);
+  }, [notice, activeUndo]);
 
   // Pano, istatistik ve çöp kutusu düzenleyici sütununu da kullanır; boş sağ panel kalmaz (R4.4)
   const wideView = isWideView(view);
@@ -429,7 +435,7 @@ export function StudioView() {
       setSelection((prev) => ({ ...prev, ids: prev.ids.filter((id) => !ids.includes(id)) }));
       await loadAll();
       const text = t("studio.deletedNotice", { count: ids.length });
-      setUndoDelete({ ids, text });
+      setUndoAction({ text, run: () => restorePhrases(ids) });
       setNotice(text);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
@@ -483,7 +489,7 @@ export function StudioView() {
       }
       await loadAll();
       const text = t("studio.deletedNotice", { count: 1 });
-      setUndoDelete({ ids: [id], text });
+      setUndoAction({ text, run: () => restorePhrases([id]) });
       setNotice(text);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
@@ -514,18 +520,63 @@ export function StudioView() {
     }
   }
 
-  /** Bildirimdeki "Geri al": son silinenleri çöp kutusundan geri getirir. */
-  async function handleUndoDelete() {
-    const ids = undoDeleteIds;
-    setUndoDelete(null);
+  /** Bildirimdeki "Geri al": son işlemi geri çevirir. */
+  async function handleUndo() {
+    const action = activeUndo;
+    setUndoAction(null);
     setNotice(null);
-    if (!ids) return;
+    if (!action) return;
     try {
-      for (const id of ids) {
-        await invoke("restore_phrase", { id });
-      }
+      await action.run();
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  /** Silinenleri çöp kutusundan geri getirir ("Geri al", R4.4). */
+  async function restorePhrases(ids: number[]) {
+    for (const id of ids) {
+      await invoke("restore_phrase", { id });
+    }
+    await loadAll();
+    setNotice(t("studio.restoredNotice", { count: ids.length }));
+  }
+
+  /** Açık düzenleyicideki ifadenin harf uyumunu toplu değişiklikle eşitler; kaydedilmemiş
+   *  değişiklik varsa yalnız bu alan güncellenir (klasör taşımadaki kural, R4.3). */
+  function syncDraftCaseModes(changes: CaseModeChange[]) {
+    const own = draft?.id != null ? changes.find((c) => c.id === draft.id) : undefined;
+    if (!own) return;
+    if (editor.isDirty) {
+      setDraft((d) => (d ? { ...d, case_mode: own.case_mode } : d));
+      return;
+    }
+    const p = phrases.find((x) => x.id === own.id);
+    if (p) startEdit({ ...p, case_mode: own.case_mode });
+  }
+
+  /** Seçili ifadelerin harf uyumunu topluca değiştirir; bildirimde "Geri al" (R4.8). */
+  async function handleBulkCaseMode(ids: number[], mode: CaseMode) {
+    setError(null);
+    try {
+      const changes: CaseModeChange[] = ids.map((id) => ({ id, case_mode: mode }));
+      const previous = await invoke<CaseModeChange[]>("set_phrases_case_mode", { changes });
+      syncDraftCaseModes(changes);
       await loadAll();
-      setNotice(t("studio.restoredNotice", { count: ids.length }));
+      const text = t("studio.caseModeBulkDone", {
+        count: ids.length,
+        mode: t(CASE_MODE_SYMBOLS[mode].labelKey),
+      });
+      setUndoAction({
+        text,
+        run: async () => {
+          await invoke<CaseModeChange[]>("set_phrases_case_mode", { changes: previous });
+          syncDraftCaseModes(previous);
+          await loadAll();
+          setNotice(t("studio.caseModeBulkUndone", { count: previous.length }));
+        },
+      });
+      setNotice(text);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -652,7 +703,7 @@ export function StudioView() {
       <StudioBanners
         error={error}
         notice={notice}
-        onUndo={undoDeleteIds ? () => void handleUndoDelete() : undefined}
+        onUndo={activeUndo ? () => void handleUndo() : undefined}
         availableUpdateVersion={availableUpdateVersion}
         showUpdateBanner={pageMode !== "settings"}
         onDismissError={() => setError(null)}
@@ -842,6 +893,7 @@ export function StudioView() {
           openExport={openExport}
           handleFolderDrop={handleFolderDrop}
           handleBulkDelete={handleBulkDelete}
+          handleBulkCaseMode={handleBulkCaseMode}
           handleUpdateFolder={handleUpdateFolder}
           handleDeleteFolder={handleDeleteFolder}
           setRenamingFolderId={setRenamingFolderId}

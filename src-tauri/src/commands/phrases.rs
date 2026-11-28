@@ -3,7 +3,9 @@
 use tauri::{AppHandle, Emitter, State};
 
 use super::shortcuts::apply_global_shortcuts;
-use crate::db::{NewPhrase, PhraseRecord, PhraseVersionRecord, UpdatePhrase, UsageStats};
+use crate::db::{
+    CaseModeChange, NewPhrase, PhraseRecord, PhraseVersionRecord, UpdatePhrase, UsageStats,
+};
 use crate::matcher::AppRule;
 use crate::AppState;
 
@@ -59,6 +61,23 @@ pub(crate) fn update_phrase(
         let _ = apply_global_shortcuts(&app, &sc, &state.storage);
     }
     Ok(rec)
+}
+
+/// Seçili ifadelerin harf uyumunu topluca değiştirir; önceki modları döndürür (Geri al, R4.8).
+#[tauri::command]
+pub(crate) fn set_phrases_case_mode(
+    state: State<'_, AppState>,
+    changes: Vec<CaseModeChange>,
+) -> Result<Vec<CaseModeChange>, String> {
+    let previous = state
+        .storage
+        .set_case_modes(&changes)
+        .map_err(|e| e.to_string())?;
+    state
+        .hook
+        .reload_matcher(&state.storage)
+        .map_err(|e| e.to_string())?;
+    Ok(previous)
 }
 
 #[tauri::command]

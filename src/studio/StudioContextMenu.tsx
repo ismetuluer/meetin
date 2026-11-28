@@ -3,12 +3,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import type { ExportRequest } from "./ExportDialog";
 import {
+  CASE_MODE_SYMBOLS,
   exportFileBase,
   FOLDER_COLORS,
   type ContextMenuState,
   type SidebarView,
 } from "./studioHelpers";
-import type { FolderRecord, PhraseRecord } from "./types";
+import type { CaseMode, FolderRecord, PhraseRecord } from "./types";
+
+const CASE_MODES = Object.keys(CASE_MODE_SYMBOLS) as CaseMode[];
 
 interface StudioContextMenuProps {
   contextMenu: NonNullable<ContextMenuState>;
@@ -21,6 +24,7 @@ interface StudioContextMenuProps {
   openExport: (request: ExportRequest) => void;
   handleFolderDrop: (folderId: number, ids: number[], copy: boolean) => Promise<void>;
   handleBulkDelete: (ids: number[]) => Promise<void>;
+  handleBulkCaseMode: (ids: number[], mode: CaseMode) => Promise<void>;
   handleUpdateFolder: (id: number, name: string | null, color: string | null) => Promise<void>;
   handleDeleteFolder: (id: number) => Promise<void>;
   setRenamingFolderId: Dispatch<SetStateAction<number | null>>;
@@ -41,6 +45,7 @@ export function StudioContextMenu({
   openExport,
   handleFolderDrop,
   handleBulkDelete,
+  handleBulkCaseMode,
   handleUpdateFolder,
   handleDeleteFolder,
   setRenamingFolderId,
@@ -112,6 +117,34 @@ export function StudioContextMenu({
               {t("studio.ctxRemoveFromFolder")}
             </button>
           )}
+          <div className="menu-divider" />
+          <div className="case-popover-head">{t("form.caseModeLabel")}</div>
+          {CASE_MODES.map((mode) => {
+            const info = CASE_MODE_SYMBOLS[mode];
+            // Seçilenlerin hepsi bu moddaysa işaretli görünür
+            const current = contextMenu.ids.every(
+              (id) => phrases.find((x) => x.id === id)?.case_mode === mode,
+            );
+            return (
+              <button
+                key={`case-${mode}`}
+                type="button"
+                className={`ctx-case-item ${current ? "is-selected" : ""}`}
+                aria-pressed={current}
+                title={t(info.descKey)}
+                onClick={() => {
+                  const ids = contextMenu.ids;
+                  setContextMenu(null);
+                  void handleBulkCaseMode(ids, mode);
+                }}
+              >
+                <span className="ctx-case-symbol" aria-hidden="true">
+                  {info.symbol}
+                </span>
+                {t(info.labelKey)}
+              </button>
+            );
+          })}
           {folders.length > 0 && (
             <>
               <div className="menu-divider" />

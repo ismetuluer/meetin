@@ -44,7 +44,7 @@ describe("düzenleyici düzeni (R3.2)", () => {
       '<div className="banner-inline is-ok">{notice}</div>',
     );
     // Kısa süreli; "Geri al" içeren bildirim daha uzun kalır (R4.4)
-    expect(studioSource).toContain("undoDeleteIds ? UNDO_NOTICE_MS : NOTICE_MS");
+    expect(studioSource).toContain("activeUndo ? UNDO_NOTICE_MS : NOTICE_MS");
     expect(studioCss).toMatch(/\.studio-toast-region \{[^}]*position: fixed/);
     expect(studioSource).toContain('aria-label={t("studio.dismiss")}');
   });

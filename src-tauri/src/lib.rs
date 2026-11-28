@@ -559,6 +559,7 @@ pub fn run() {
             commands::clipboard::read_clipboard_text,
             commands::phrases::create_phrase,
             commands::phrases::update_phrase,
+            commands::phrases::set_phrases_case_mode,
             commands::phrases::delete_phrase,
             commands::phrases::restore_phrase,
             commands::phrases::move_phrase_folder,

@@ -1335,6 +1335,25 @@ html.has-mica-backdrop .fluent-detail-col {
   background: var(--vurgu-zayif);
 }
 
+/* Sağ tık menüsünde toplu harf uyumu (R4.8) */
+.ctx-case-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctx-case-item.is-selected {
+  background: var(--vurgu-zayif);
+}
+
+.ctx-case-symbol {
+  min-width: 22px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--metin-ikincil);
+}
+
 .case-popover-meta {
   display: flex;
   flex-direction: column;

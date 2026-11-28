@@ -1,5 +1,11 @@
 export type CaseMode = "match_typed" | "keep_original" | "exact_match";
 
+/** Tek ifadenin harf uyumu: toplu değişiklik ve "Geri al" (R4.8) */
+export interface CaseModeChange {
+  id: number;
+  case_mode: CaseMode;
+}
+
 export interface PhraseRecord {
   id: number;
   folder_id: number | null;

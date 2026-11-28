@@ -541,6 +541,8 @@
   "studio.copyCaseMenu": "Büyük/küçük harfle kopyala",
   "studio.deletedNotice": "{count} ifade çöpe taşındı",
   "studio.restoredNotice": "{count} ifade geri getirildi",
+  "studio.caseModeBulkDone": "{count} ifadede harf uyumu: {mode}",
+  "studio.caseModeBulkUndone": "{count} ifadenin harf uyumu geri alındı",
   "studio.undo": "Geri al",
   "settings.mascotHideFullscreen": "Tam ekranda gizle",
   "settings.mascotHideFullscreenDesc": "Video, sunum ya da oyun tam ekrandayken maskotu gizler. Kapalıyken maskot hep en üstte kalır."

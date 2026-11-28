@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.20] - 2026-11-29
+
+### Eklendi
+- Toplu harf uyumu: seçili ifadelere sağ tıklayıp "Harf uyumu" altından modu seçin; hepsine birden uygulanır. Bildirimdeki "Geri al" eski modları geri getirir.
+
 ## [1.5.19] - 2026-11-28
 
 ### Eklendi
