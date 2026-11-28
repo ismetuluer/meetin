@@ -231,6 +231,14 @@ export function StudioPhraseList({
           <StatsList stats={stats} />
         ) : view.kind === "trash" ? (
           <TrashList phrases={displayedPhrases} loadAll={loadAll} setError={setError} />
+        ) : displayedPhrases.length === 0 && query.trim() ? (
+          // Arama sonuç vermedi: "henüz ifade yok" demek yanıltıcı olur (R4.3)
+          <div className="empty-state">
+            <p className="muted">{t("list.noResults", { query: query.trim() })}</p>
+            <button type="button" className="btn btn-sm" onClick={() => setQuery("")}>
+              {t("list.clearSearch")}
+            </button>
+          </div>
         ) : displayedPhrases.length === 0 ? (
           <div className="empty-state">
             <p className="muted">{t("list.emptyTitle")}</p>

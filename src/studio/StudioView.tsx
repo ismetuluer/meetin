@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { reportCaughtError } from "../errorReporting";
 import { listen } from "@tauri-apps/api/event";
@@ -14,6 +14,7 @@ import { ExportDialog, type ExportFormat, type ExportRequest } from "./ExportDia
 import { StudioBanners } from "./StudioBanners";
 import { StudioContextMenu } from "./StudioContextMenu";
 import { StudioEditor } from "./StudioEditor";
+import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { StudioPhraseList } from "./StudioPhraseList";
 import { StudioSidebar } from "./StudioSidebar";
 import { StudioTopbar } from "./StudioTopbar";
@@ -91,7 +92,6 @@ export function StudioView() {
   const editor = useStudioEditor({
     initialSelectedPhraseId: initialPrefs.selectedPhraseId,
     view,
-    pageMode,
     setPageMode,
     setSelection,
     setError,
@@ -113,8 +113,16 @@ export function StudioView() {
     autoSelectedRef,
     startEdit,
     loadAll,
-    openNewDraft,
+    requestEdit,
+    requestNewDraft,
+    guardUnsaved,
   } = editor;
+
+  // Ada'dan gelen "yeni taslak" olayı da kaydedilmemiş değişikliği sorar (en güncel koruyucu)
+  const guardRef = useRef(guardUnsaved);
+  useEffect(() => {
+    guardRef.current = guardUnsaved;
+  }, [guardUnsaved]);
 
   useEffect(() => {
     saveUiPrefs({
@@ -165,17 +173,19 @@ export function StudioView() {
       content: string;
       description: string;
     }>("studio-new-draft", (ev) => {
-      setPageMode("studio");
-      setError(null);
-      setNotice(null);
-      setAppRules([]);
-      setVersions([]);
-      setEditorSessionId((n) => n + 1);
-      setDraft({
-        ...EMPTY_DRAFT,
-        abbr: ev.payload.abbr,
-        content: ev.payload.content,
-        description: ev.payload.description,
+      guardRef.current(() => {
+        setPageMode("studio");
+        setError(null);
+        setNotice(null);
+        setAppRules([]);
+        setVersions([]);
+        setEditorSessionId((n) => n + 1);
+        setDraft({
+          ...EMPTY_DRAFT,
+          abbr: ev.payload.abbr,
+          content: ev.payload.content,
+          description: ev.payload.description,
+        });
       });
     });
 
@@ -234,6 +244,17 @@ export function StudioView() {
   const listSelectable =
     view.kind !== "clipboard" && view.kind !== "stats" && view.kind !== "trash";
 
+  const showCaseMenu = editor.showCaseMenu;
+  const closeMenus = useCallback(() => {
+    const anyOpen = showMoreMenu || showCaseMenu || contextMenu !== null;
+    if (anyOpen) {
+      setShowMoreMenu(false);
+      setShowCaseMenu(false);
+      setContextMenu(null);
+    }
+    return anyOpen;
+  }, [showMoreMenu, showCaseMenu, contextMenu, setShowCaseMenu]);
+
   useStudioShortcuts({
     pageMode,
     showPalette,
@@ -244,6 +265,7 @@ export function StudioView() {
     setShowPalette,
     setPageMode,
     setSelection,
+    closeMenus,
   });
 
   const filteredClipboard = useMemo(
@@ -305,7 +327,16 @@ export function StudioView() {
           copy,
         });
         if (draft?.id === updated.id) {
-          startEdit(updated);
+          if (editor.isDirty) {
+            // Kaydedilmemiş değişiklik korunur; yalnız klasör alanı güncellenir (R4.3)
+            setDraft((d) =>
+              d
+                ? { ...d, folder_id: updated.folder_id, folder_ids: updated.folder_ids ?? [] }
+                : d,
+            );
+          } else {
+            startEdit(updated);
+          }
         }
       }
       await loadAll();
@@ -388,7 +419,7 @@ export function StudioView() {
     setError(null);
     try {
       const clip = await invoke<string>("read_clipboard_text");
-      openNewDraft(clip);
+      requestNewDraft(clip);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -404,7 +435,7 @@ export function StudioView() {
       {
         id: "cmd-new",
         label: t("palette.actionNew"),
-        onRun: () => openNewDraft(),
+        onRun: () => requestNewDraft(),
       },
       {
         id: "cmd-bulk",
@@ -447,7 +478,7 @@ export function StudioView() {
         onRun: () => void handleTogglePause(),
       },
     ],
-    [lang, openNewDraft],
+    [lang, requestNewDraft],
   );
 
   function handleImportDone(summary: CsvImportSummary) {
@@ -517,7 +548,7 @@ export function StudioView() {
         <HelpView
           onOpenSettings={openSettings}
           onReplayOnboarding={() => setShowOnboarding(true)}
-          onCreatePhrase={() => openNewDraft()}
+          onCreatePhrase={() => requestNewDraft()}
         />
       ) : (
         <div className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""}`}>
@@ -571,8 +602,8 @@ export function StudioView() {
             swipedId={swipedId}
             setSwipedId={setSwipedId}
             openDraftId={draft?.id ?? null}
-            startEdit={startEdit}
-            openNewDraft={openNewDraft}
+            startEdit={requestEdit}
+            openNewDraft={requestNewDraft}
             openExport={openExport}
             setContextMenu={setContextMenu}
             handleSoftDelete={handleSoftDelete}
@@ -589,6 +620,13 @@ export function StudioView() {
             setNotice={setNotice}
           />
         </div>
+      )}
+
+      {editor.pendingDiscard && (
+        <UnsavedChangesDialog
+          saving={editor.saving}
+          onChoose={(choice) => void editor.resolvePendingDiscard(choice)}
+        />
       )}
 
       {showCsv && (
@@ -618,7 +656,7 @@ export function StudioView() {
           onSelectPhrase={(p) => {
             setPageMode("studio");
             setView({ kind: "all" });
-            startEdit(p);
+            requestEdit(p);
           }}
           onClose={() => setShowPalette(false)}
         />
@@ -651,7 +689,7 @@ export function StudioView() {
           phrases={phrases}
           activePhrases={activePhrases}
           folders={folders}
-          startEdit={startEdit}
+          startEdit={requestEdit}
           openExport={openExport}
           handleFolderDrop={handleFolderDrop}
           handleBulkDelete={handleBulkDelete}

@@ -12,6 +12,8 @@ interface StudioShortcutOptions {
   setShowPalette: Dispatch<SetStateAction<boolean>>;
   setPageMode: Dispatch<SetStateAction<PageMode>>;
   setSelection: Dispatch<SetStateAction<ListSelection>>;
+  /** Açık açılır menüleri kapatır ("⋯", harf modu, sağ tık); bir şey kapandıysa true döner */
+  closeMenus: () => boolean;
 }
 
 /** Stüdyo pencere kısayolları: Ctrl+K palet, F1 yardım, Esc geri; liste için Ctrl+A ve Esc (R3.1). */
@@ -25,12 +27,17 @@ export function useStudioShortcuts({
   setShowPalette,
   setPageMode,
   setSelection,
+  closeMenus,
 }: StudioShortcutOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        closeMenus();
         setShowPalette((prev) => !prev);
+      } else if (e.key === "Escape" && closeMenus()) {
+        // Önce açık menü kapanır; aynı Esc başka bir şeyi geri almaz (R4.3)
+        e.preventDefault();
       } else if (e.key === "F1") {
         e.preventDefault();
         setPageMode((m) => (m === "help" ? "studio" : "help"));
@@ -65,5 +72,6 @@ export function useStudioShortcuts({
     setShowPalette,
     setPageMode,
     setSelection,
+    closeMenus,
   ]);
 }

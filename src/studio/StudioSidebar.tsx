@@ -144,6 +144,20 @@ export function StudioSidebar({
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder={t("studio.newFolderPlaceholder")}
+                aria-label={t("studio.newFolderPlaceholder")}
+                spellCheck={false}
+                // Esc ya da dışarı tıklama vazgeçer; Enter oluşturur (R4.3)
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.stopPropagation();
+                    setNewFolderName("");
+                    setShowFolderInput(false);
+                  }
+                }}
+                onBlur={() => {
+                  setNewFolderName("");
+                  setShowFolderInput(false);
+                }}
               />
             </form>
           )}

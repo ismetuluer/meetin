@@ -113,20 +113,32 @@ html.has-mica-backdrop .fluent-detail-col {
   border-bottom: 1px solid var(--cizgi);
 }
 
+/* Hata uyarısı düzeni kaydırmaz: üstte yüzer (R4.3) */
 .banner-inline.is-error {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 210;
+  max-width: min(640px, calc(100vw - 48px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   color: var(--hata);
-  background: var(--yuzey-2);
+  background: var(--yuzey);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--r-md);
+  box-shadow: var(--golge-2);
+  animation: studioToastIn var(--yay-sure) var(--yay-egri);
 }
 
 /* İşlem bildirimi: düzeni kaydırmayan, kısa süreli bildirim (R3.2) */
 .studio-toast-region {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  /* Kaydet çubuğunun üstünde kalır, onu örtmez (R4.3) */
+  bottom: 64px;
   transform: translateX(-50%);
   z-index: 200;
   pointer-events: none;
@@ -954,8 +966,13 @@ html.has-mica-backdrop .fluent-detail-col {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 6px;
+  padding: 8px 0;
   border-top: 1px solid var(--cizgi);
+  /* Uzun içerikte de Kaydet görünür kalır (R4.3) */
+  position: sticky;
+  bottom: 0;
+  background: var(--yuzey);
+  z-index: 2;
 }
 
 .stats-compact-list {
@@ -1213,31 +1230,24 @@ html.has-mica-backdrop .fluent-detail-col {
   gap: 10px;
 }
 
-.autosave-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: var(--basari);
-}
-
-.autosave-status.is-saving::before {
-  content: "";
-  width: 6px;
-  height: 6px;
+/* Kaydedilmemiş değişiklik işareti (R4.3: otomatik kayıt yok) */
+.unsaved-dot {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--metin-pasif);
-  animation: autosavePulse 0.9s ease-in-out infinite alternate;
+  background: var(--uyari);
+  flex: none;
 }
 
-@keyframes autosavePulse {
-  from {
-    opacity: 0.3;
-  }
-  to {
-    opacity: 1;
-  }
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--hata);
+}
+
+.unified-abbr-box.has-error {
+  border-color: var(--hata);
 }
 
 .case-mode-symbol-btn {

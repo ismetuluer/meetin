@@ -1,5 +1,23 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.15] - 2026-11-28
+
+### Değişti
+- Otomatik kayıt kaldırıldı: ifade yalnız Kaydet'e (ya da Ctrl+S) basınca kaydedilir. Kaydet ve Vazgeç yalnız değişiklik varken etkindir; başlıktaki turuncu nokta kaydedilmemiş değişikliği gösterir.
+- Kaydedilmemiş değişiklikle başka ifadeye, yeni ifadeye ya da kopyaya geçerken "Kaydet / Kaydetme / Geri dön" diye sorulur.
+- Vazgeç kayıtlı ifadede değişiklikleri geri alır, yeni taslakta taslağı kapatır.
+
+### Düzeltildi
+- Boş kısaltma ya da metin ve var olan kısaltma artık ilgili alanın altında, anlaşılır bir dille gösterilir ("…" kısaltması zaten var); teknik "Geçersiz veri" iletisi çıkmaz.
+- Hata uyarısı pencerenin üstünde yüzer; düzeni aşağı itmez.
+- "⋯" menüsü Esc ile kapanır; komut paleti (Ctrl+K) açılınca açık menü kapanır.
+- Yeni klasör alanı Esc ya da dışarı tıklamayla kapanır.
+- Sonuç vermeyen aramada "Henüz ifade yok" yerine aranan sözcükle "sonuç yok" yazar ve aramayı temizleme düğmesi çıkar.
+- Kısaltma alanında yazım denetimi (kırmızı alt çizgi) kapatıldı.
+- Kaydet çubuğu uzun içerikte de pencerenin altında görünür kalır; işlem bildirimi bu çubuğu örtmez.
+- Çıkışta ve güncellemeden önce yedek iki kez alınmıyor.
+- Meetin açıkken yeniden başlatılınca kayıt günlüğüne yanlış "önceki oturum düzgün kapanmadı" uyarısı yazılmıyor.
+
 ## [1.5.14] - 2026-11-28
 
 ### Düzeltildi

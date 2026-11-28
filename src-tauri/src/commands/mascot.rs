@@ -143,7 +143,7 @@ pub(crate) fn toggle_studio_window(app: AppHandle) -> bool {
 }
 
 #[tauri::command]
-pub(crate) fn quit_app(app: AppHandle, state: State<'_, AppState>) {
-    let _ = state.storage.create_backup_now();
+pub(crate) fn quit_app(app: AppHandle) {
+    // Yedek `RunEvent::Exit` → `record_shutdown` içinde alınır; burada ikinci kez alınmaz (R4.3)
     app.exit(0);
 }

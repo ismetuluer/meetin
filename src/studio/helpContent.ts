@@ -62,7 +62,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         items: [
           "Orta sütundaki \"+ Yeni İfade\" düğmesine tıklayın (veya Ctrl+Alt+E kısayolu ile her yerden hızlı ekleme adasını açın).",
           "İçerik alanına genişletilecek tam metni yazın; siz düzenleme yaparken açıklama alanı ilk satırdan otomatik doldurulur (isterseniz elle değiştirebilirsiniz).",
-          "Kısaltma alanına yazacağınız tetikleyici kodu girin (ör. SYG). Meetin değişikliklerinizi 650 ms içinde otomatik kaydeder.",
+          "Kısaltma alanına yazacağınız tetikleyici kodu girin (ör. SYG) ve Kaydet'e basın (Ctrl+S). Kaydedilmemiş değişiklik varken başka ifadeye geçerseniz Meetin sorar.",
           "Herhangi bir uygulamaya geçip kısaltmayı yazın ve ardından bir tetikleyici tuşa (Boşluk, Enter, Tab veya noktalama) basın.",
         ],
       },
@@ -547,7 +547,7 @@ export const HELP_SECTIONS_EN: HelpSection[] = [
         items: [
           'Click "+ New Phrase" in the middle column (or press Ctrl+Alt+E anywhere to open the quick add island).',
           "Type or format your expanded text in the live WYSIWYG editor; the description auto-fills from the first line (editable anytime).",
-          "Enter your short trigger abbreviation (e.g. BRG). Meetin auto-saves your changes within 650 ms.",
+          "Enter your short trigger abbreviation (e.g. BRG) and press Save (Ctrl+S). Meetin asks before you leave a phrase with unsaved changes.",
           "Switch to any application, type the abbreviation, and press a trigger key (Space, Enter, Tab, or punctuation).",
         ],
       },

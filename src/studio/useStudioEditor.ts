@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useRef,
   useState,
   type Dispatch,
@@ -34,21 +33,37 @@ import type {
 interface StudioEditorOptions {
   initialSelectedPhraseId: number | null | undefined;
   view: SidebarView;
-  pageMode: PageMode;
   setPageMode: Dispatch<SetStateAction<PageMode>>;
   setSelection: Dispatch<SetStateAction<ListSelection>>;
   setError: Dispatch<SetStateAction<string | null>>;
   setNotice: Dispatch<SetStateAction<string | null>>;
 }
 
+/** Kaydedilmemiş değişiklik varken başka işe geçmek isteyince sorulan soru (R4.3). */
+export interface PendingDiscard {
+  run: () => void;
+}
+
+/** Kayıt hatası alanın altında gösterilir; düzen kaymaz (R4.3). */
+export interface FieldErrors {
+  abbr?: string;
+  content?: string;
+}
+
+/** Sunucunun "Geçersiz veri: Bu kısaltma zaten mevcut: X" iletisinden çakışan kısaltmayı çıkarır. */
+export function duplicateAbbrFromError(message: string): string | null {
+  const m = /kısaltma zaten mevcut:\s*(.+)$/i.exec(message);
+  return m ? m[1].trim() : null;
+}
+
 /**
  * Kitaplık verisi ve düzenleyici döngüsü tek yerde (R4.2): yükleme, düzenlemeye başlama,
- * yeni taslak, kaydetme ve 650 ms otomatik kaydetme birbirine bağlı olduğu için ayrılmaz.
+ * yeni taslak ve kaydetme. Otomatik kayıt yok (R4.3, Saul kararı): değişiklik yalnız
+ * Kaydet (Ctrl+S) ile yazılır; kaydedilmemiş değişiklikle başka işe geçilirken sorulur.
  */
 export function useStudioEditor({
   initialSelectedPhraseId,
   view,
-  pageMode,
   setPageMode,
   setSelection,
   setError,
@@ -66,7 +81,9 @@ export function useStudioEditor({
 
   const [draft, setDraft] = useState<EditorDraft | null>(null);
   const [descriptionManual, setDescriptionManual] = useState(false);
-  const [autoSaveState, setAutoSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [pendingDiscard, setPendingDiscard] = useState<PendingDiscard | null>(null);
+  const [saving, setSaving] = useState(false);
   const [appRules, setAppRules] = useState<AppRule[]>([]);
   const [runningApps, setRunningApps] = useState<RunningAppInfo[]>([]);
   const [newRuleProc, setNewRuleProc] = useState("");
@@ -80,7 +97,6 @@ export function useStudioEditor({
 
   const autoSelectedRef = useRef(false);
   const lastSavedSnapshotRef = useRef<string>("");
-  const autoSaveTimerRef = useRef<number | null>(null);
   const savingInFlightRef = useRef(false);
 
   const draftSnapshot = useCallback((d: EditorDraft) => {
@@ -113,16 +129,11 @@ export function useStudioEditor({
 
   const startEdit = useCallback(
     (p: PhraseRecord) => {
-      if (autoSaveTimerRef.current !== null) {
-        window.clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
       setError(null);
-      setNotice(null);
+      setFieldErrors({});
       setShowHistoryDrawer(false);
       setShowRuleAdd(false);
       setShowCaseMenu(false);
-      setAutoSaveState("idle");
       const folderIds =
         p.folder_ids && p.folder_ids.length > 0
           ? [...p.folder_ids]
@@ -189,16 +200,11 @@ export function useStudioEditor({
 
   const openNewDraft = useCallback(
     (prefillContent = "", prefillHtml: string | null = null) => {
-      if (autoSaveTimerRef.current !== null) {
-        window.clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
       setPageMode("studio");
       setError(null);
-      setNotice(null);
+      setFieldErrors({});
       setShowHistoryDrawer(false);
       setShowCaseMenu(false);
-      setAutoSaveState("idle");
       setAppRules([]);
       setVersions([]);
       const fids = view.kind === "folder" ? [view.folderId] : [];
@@ -225,20 +231,21 @@ export function useStudioEditor({
     [abbrSuggestMode, folders, view, setPageMode, setError, setNotice],
   );
 
+  /** Taslağı yazar; başarılıysa true. Boş alan ve kısaltma çakışması alanın altında gösterilir. */
   const persistDraft = useCallback(
-    async (target: EditorDraft, silent: boolean) => {
-      if (!target.abbr.trim() || !target.content.trim()) {
-        if (!silent) setError(t("error.requiredFields"));
-        return;
+    async (target: EditorDraft): Promise<boolean> => {
+      const missing: FieldErrors = {};
+      if (!target.abbr.trim()) missing.abbr = t("error.abbrRequired");
+      if (!target.content.trim()) missing.content = t("error.contentRequired");
+      if (missing.abbr || missing.content) {
+        setFieldErrors(missing);
+        return false;
       }
-      if (savingInFlightRef.current) return;
+      if (savingInFlightRef.current) return false;
       savingInFlightRef.current = true;
-      if (silent) {
-        setAutoSaveState("saving");
-      } else {
-        setError(null);
-        setNotice(null);
-      }
+      setSaving(true);
+      setError(null);
+      setFieldErrors({});
       try {
         let saved: PhraseRecord;
         if (target.id === null) {
@@ -296,57 +303,101 @@ export function useStudioEditor({
             : prev,
         );
         await loadAll();
-        if (silent) {
-          setError(null);
-          setAutoSaveState("saved");
-        } else if (newPhraseSessionRef.current) {
+        if (newPhraseSessionRef.current) {
           // Yeni ifade kaydedildi: form boşalır, kaydedilen listede seçili kalır (R3.1a)
           openNewDraft();
           setSelection({ ids: [saved.id], anchor: saved.id });
-          setNotice(t("studio.savedNotice", { abbr: saved.abbr }));
         } else {
           startEdit(saved);
-          setNotice(t("studio.savedNotice", { abbr: saved.abbr }));
         }
+        setNotice(t("studio.savedNotice", { abbr: saved.abbr }));
+        return true;
       } catch (err) {
-        setAutoSaveState("idle");
-        setError(t("error.generic", { message: String(err) }));
+        const message = String(err);
+        const clash = duplicateAbbrFromError(message);
+        if (clash) {
+          setFieldErrors({ abbr: t("error.abbrExists", { abbr: clash }) });
+        } else {
+          setError(t("error.saveFailed", { message: message.replace(/^Geçersiz veri:\s*/i, "") }));
+        }
+        return false;
       } finally {
         savingInFlightRef.current = false;
+        setSaving(false);
       }
     },
     [appRules, draftSnapshot, loadAll, openNewDraft, startEdit, setError, setNotice, setSelection],
   );
 
-  // Otomatik kaydetme: yeni ifade ve düzenlemeler 650 ms sonra otomatik kaydedilir
-  useEffect(() => {
-    if (!draft || pageMode !== "studio") return;
-    if (!draft.abbr.trim() || !draft.content.trim()) return;
-    const snap = draftSnapshot(draft);
-    if (snap === lastSavedSnapshotRef.current) return;
+  /** Kaydedilmemiş değişiklik var mı: yeni taslakta herhangi bir alan doluysa, kayıtlıda fark varsa. */
+  const isDirty =
+    draft !== null &&
+    (draft.id === null
+      ? draft.abbr.trim() !== "" || draft.content.trim() !== ""
+      : draftSnapshot(draft) !== lastSavedSnapshotRef.current);
 
-    if (autoSaveTimerRef.current !== null) {
-      window.clearTimeout(autoSaveTimerRef.current);
-    }
-    autoSaveTimerRef.current = window.setTimeout(() => {
-      void persistDraft(draft, true);
-    }, 650);
-
-    return () => {
-      if (autoSaveTimerRef.current !== null) {
-        window.clearTimeout(autoSaveTimerRef.current);
+  /** Kaydedilmemiş değişiklik yoksa işi hemen yapar, varsa önce sorar (R4.3). */
+  const guardUnsaved = useCallback(
+    (run: () => void) => {
+      if (isDirty) {
+        setPendingDiscard({ run });
+      } else {
+        run();
       }
-    };
-  }, [draft, draftSnapshot, pageMode, persistDraft]);
+    },
+    [isDirty],
+  );
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!draft) return;
-    if (autoSaveTimerRef.current !== null) {
-      window.clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = null;
+  /** Soru penceresinin üç yanıtı: kaydedip geç, kaydetmeden geç, kal. */
+  async function resolvePendingDiscard(choice: "save" | "discard" | "stay") {
+    const pending = pendingDiscard;
+    setPendingDiscard(null);
+    if (!pending || choice === "stay") return;
+    if (choice === "save") {
+      if (!draft) return;
+      const ok = await persistDraft(draft);
+      if (!ok) return;
     }
-    await persistDraft(draft, false);
+    pending.run();
+  }
+
+  /** Listeden ya da menüden bir ifade açmak: kaydedilmemiş değişiklik varsa önce sorulur. */
+  const requestEdit = useCallback(
+    (p: PhraseRecord) => {
+      if (draft?.id === p.id) return;
+      guardUnsaved(() => startEdit(p));
+    },
+    [draft?.id, guardUnsaved, startEdit],
+  );
+
+  /** "Yeni ifade" düğmeleri: kaydedilmemiş değişiklik varsa önce sorulur. */
+  const requestNewDraft = useCallback(
+    (prefillContent = "", prefillHtml: string | null = null) => {
+      guardUnsaved(() => openNewDraft(prefillContent, prefillHtml));
+    },
+    [guardUnsaved, openNewDraft],
+  );
+
+  /** Vazgeç: kayıtlı ifadede değişiklikler geri alınır; yeni taslak kapanır. */
+  function discardChanges() {
+    setFieldErrors({});
+    if (!draft || draft.id === null) {
+      newPhraseSessionRef.current = false;
+      setDraft(null);
+      return;
+    }
+    const original = phrases.find((p) => p.id === draft.id);
+    if (original) {
+      startEdit(original);
+    } else {
+      setDraft(null);
+    }
+  }
+
+  async function handleSubmit(e?: FormEvent) {
+    e?.preventDefault();
+    if (!draft) return;
+    await persistDraft(draft);
   }
 
   async function refreshRunningApps() {
@@ -358,16 +409,13 @@ export function useStudioEditor({
   }
 
   /** Açık ifadenin kopyası: içerik, etiketler, klasörler ve kurallar; kısaltma çakışmasız (R3.1a) */
-  async function handleDuplicate() {
+  function handleDuplicate() {
+    // Asıl ifadede kaydedilmemiş değişiklik varsa önce sorulur (R4.3)
+    guardUnsaved(duplicateNow);
+  }
+
+  function duplicateNow() {
     if (!draft) return;
-    if (autoSaveTimerRef.current !== null) {
-      window.clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = null;
-    }
-    // Asıl ifadede kaydedilmemiş değişiklik varsa önce o kaydedilir
-    if (draftSnapshot(draft) !== lastSavedSnapshotRef.current) {
-      await persistDraft(draft, true);
-    }
     const existing = phrases.filter((p) => p.deleted_at === null).map((p) => p.abbr);
     const copy: EditorDraft = {
       ...draft,
@@ -384,7 +432,7 @@ export function useStudioEditor({
     setError(null);
     setShowHistoryDrawer(false);
     setVersions([]);
-    setAutoSaveState("idle");
+    setFieldErrors({});
     setDescriptionManual(copy.description.length > 0);
     lastSavedSnapshotRef.current = "";
     newPhraseSessionRef.current = false;
@@ -421,7 +469,16 @@ export function useStudioEditor({
     setDraft,
     descriptionManual,
     setDescriptionManual,
-    autoSaveState,
+    isDirty,
+    saving,
+    fieldErrors,
+    setFieldErrors,
+    pendingDiscard,
+    resolvePendingDiscard,
+    guardUnsaved,
+    requestEdit,
+    requestNewDraft,
+    discardChanges,
     appRules,
     setAppRules,
     runningApps,

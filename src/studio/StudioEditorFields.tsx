@@ -11,6 +11,9 @@ interface StudioEditorFieldsProps {
   folders: FolderRecord[];
   showCaseMenu: boolean;
   setShowCaseMenu: Dispatch<SetStateAction<boolean>>;
+  /** Kayıt sırasında bulunan sorun (boş ya da çakışan kısaltma), alanın altında */
+  abbrError?: string;
+  clearAbbrError: () => void;
 }
 
 /** Kısaltma + harf modu, kısayol tuşu ve klasör alanı (R3.2: klasör ayrı alan). */
@@ -20,20 +23,31 @@ export function StudioEditorFields({
   folders,
   showCaseMenu,
   setShowCaseMenu,
+  abbrError,
+  clearAbbrError,
 }: StudioEditorFieldsProps) {
   return (
     <>
       <div className="meta-two-col">
         <div className="meta-field-group">
           <span className="tiny-label">{t("form.abbrLabel")}</span>
-          <div className="unified-abbr-box" onClick={(e) => e.stopPropagation()}>
+          <div
+            className={`unified-abbr-box ${abbrError ? "has-error" : ""}`}
+            onClick={(e) => e.stopPropagation()}
+          >
             <input
               className="abbr-input-bold"
               value={draft.abbr}
-              onChange={(e) =>
-                setDraft({ ...draft, abbr: e.target.value })
-              }
+              onChange={(e) => {
+                if (abbrError) clearAbbrError();
+                setDraft({ ...draft, abbr: e.target.value });
+              }}
               placeholder={t("form.abbrPlaceholder")}
+              aria-label={t("form.abbrLabel")}
+              aria-invalid={abbrError ? true : undefined}
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="off"
             />
             <div className="dropdown-wrap">
               <button
@@ -76,6 +90,11 @@ export function StudioEditorFields({
               )}
             </div>
           </div>
+          {abbrError && (
+            <span className="field-error" role="alert">
+              {abbrError}
+            </span>
+          )}
         </div>
 
         <div className="meta-field-group">

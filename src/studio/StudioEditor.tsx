@@ -1,4 +1,11 @@
-import { useMemo, useRef, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { t } from "../i18n";
 import { StackPanel } from "../design/StackPanel";
 import { TagInput } from "../design/TagInput";
@@ -47,18 +54,34 @@ export function StudioEditor({
     setDraft,
     descriptionManual,
     setDescriptionManual,
-    autoSaveState,
+    isDirty,
+    saving,
+    fieldErrors,
+    setFieldErrors,
+    discardChanges,
+    requestNewDraft,
     showHistoryDrawer,
     setShowHistoryDrawer,
     versions,
     editorSessionId,
     folders,
-    openNewDraft,
     handleSubmit,
     handleDuplicate,
     handleRestoreVersion,
   } = editor;
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Ctrl+S: açık ifadeyi kaydeder (otomatik kayıt yok, R4.3)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (draft && isDirty && !saving) void handleSubmit();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [draft, isDirty, saving, handleSubmit]);
 
   const embeddedImages = useMemo(
     () => extractEmbeddedImages(draft?.content_html ?? null),
@@ -125,7 +148,7 @@ export function StudioEditor({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => openNewDraft()}
+            onClick={() => requestNewDraft()}
           >
             + {t("toolbar.newPhrase")}
           </button>
@@ -146,19 +169,13 @@ export function StudioEditor({
               />
             </div>
             <div className="row-actions" style={{ alignItems: "center" }}>
-              {autoSaveState !== "idle" && (
+              {isDirty && (
                 <span
-                  className={`autosave-status is-${autoSaveState}`}
+                  className="unsaved-dot"
                   role="status"
-                  title={autoSaveState === "saving" ? t("studio.autoSaving") : t("studio.autoSaved")}
-                  aria-label={autoSaveState === "saving" ? t("studio.autoSaving") : t("studio.autoSaved")}
-                >
-                  {autoSaveState === "saved" && (
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                </span>
+                  title={t("studio.unsavedChanges")}
+                  aria-label={t("studio.unsavedChanges")}
+                />
               )}
               {draft.id !== null && (
                 <button
@@ -221,6 +238,9 @@ export function StudioEditor({
                 variableSnippets={VARIABLE_SNIPPETS}
                 onRequestInsertImage={() => imageInputRef.current?.click()}
                 onChange={(nextContent, nextHtml) => {
+                  if (fieldErrors.content && nextContent.trim()) {
+                    setFieldErrors((f) => ({ ...f, content: undefined }));
+                  }
                   setDraft((prev) =>
                     prev
                       ? {
@@ -286,11 +306,18 @@ export function StudioEditor({
                 </div>
               )}
             </div>
+            {fieldErrors.content && (
+              <span className="field-error" role="alert">
+                {fieldErrors.content}
+              </span>
+            )}
           </div>
 
           <StudioEditorFields
             draft={draft}
             setDraft={setDraft}
+            abbrError={fieldErrors.abbr}
+            clearAbbrError={() => setFieldErrors((f) => ({ ...f, abbr: undefined }))}
             folders={folders}
             showCaseMenu={editor.showCaseMenu}
             setShowCaseMenu={editor.setShowCaseMenu}
@@ -351,11 +378,18 @@ export function StudioEditor({
             <button
               type="button"
               className="btn btn-sm"
-              onClick={() => setDraft(null)}
+              disabled={draft.id !== null && !isDirty}
+              title={draft.id !== null ? t("studio.discardTip") : t("studio.closeDraftTip")}
+              onClick={discardChanges}
             >
               {t("form.cancel")}
             </button>
-            <button type="submit" className="btn btn-primary btn-sm">
+            <button
+              type="submit"
+              className="btn btn-primary btn-sm"
+              disabled={!isDirty || saving}
+              title={t("studio.saveTip")}
+            >
               {t("form.save")}
             </button>
           </div>

@@ -147,10 +147,8 @@ pub(crate) async fn install_verified_update(app: AppHandle) -> Result<UpdateInst
         .map_err(|e| fail("check", e.to_string()))?
         .ok_or_else(|| "Kurulacak güncelleme bulunamadı.".to_string())?;
     let version = update.version.clone();
-    // Kurulumdan önce veritabanının güvenlik yedeği
-    if let Err(e) = app.state::<AppState>().storage.create_backup_now() {
-        logging::error_text(logging::Level::Warn, "db.pre_update_backup_failed", &e);
-    }
+    // Veritabanı yedeği kurucu başlamadan hemen önce kapanış kaydında alınır
+    // (`on_before_exit` / `RunEvent::Exit` → `record_shutdown`); burada ikinci kez alınmaz (R4.3).
     logging::event(
         logging::Level::Info,
         "update.install_started",

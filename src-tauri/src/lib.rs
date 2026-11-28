@@ -2,6 +2,7 @@
 
 mod commands;
 pub mod db;
+mod instance;
 pub mod hook;
 pub mod inject;
 pub mod io;
@@ -160,14 +161,23 @@ pub fn run() {
         ));
         return;
     }
-    // Kayıt günlüğü her şeyden önce: açılıştaki hatalar da yakalansın (R1.4)
-    logging::init(&data_dir);
     // Portable güncelleme sonrası: eski süreç kapanmadan tek örnek denetimi yeni süreci
     // kapatmasın diye önce onu bekle, sonra kenara alınan eski EXE'yi sil (R2.4).
-    if let Some(old_pid) = updater::after_update_pid(std::env::args()) {
+    // Bekleme oturum kilidinden önce: eski süreç kilidi kapanınca bırakır.
+    let after_update = updater::after_update_pid(std::env::args());
+    if let Some(old_pid) = after_update {
         #[cfg(windows)]
         updater::wait_for_process_exit(old_pid, 15_000);
         let _ = old_pid;
+    }
+    // Meetin zaten açıksa bu süreç ikinci örnektir: tek örnek eklentisi açık pencereyi öne
+    // getirip bu süreci kapatır. Günlüğe "açıldı" ya da yanlış "düzgün kapanmadı" yazılmaz (R4.3).
+    let session_guard = instance::acquire(instance::SESSION_MUTEX_NAME);
+    if session_guard.is_some() {
+        // Kayıt günlüğü her şeyden önce: açılıştaki hatalar da yakalansın (R1.4)
+        logging::init(&data_dir);
+    }
+    if after_update.is_some() {
         logging::event(logging::Level::Info, "update.portable_applied", &[]);
     }
     if startup::is_portable_mode() {

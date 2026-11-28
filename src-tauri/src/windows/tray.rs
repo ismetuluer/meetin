@@ -40,8 +40,7 @@ pub fn setup_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 let _ = app.emit("engine-status-changed", paused);
             }
             MENU_QUIT => {
-                let state = app.state::<AppState>();
-                let _ = state.storage.create_backup_now();
+                // Yedek `RunEvent::Exit` → `record_shutdown` içinde alınır (R4.3)
                 app.exit(0);
             }
             _ => {}
