@@ -5,10 +5,16 @@ import studioCss from "./studio.css?raw";
 import sidebarSource from "./StudioSidebar.tsx?raw";
 import viewSource from "./StudioView.tsx?raw";
 import phraseListSource from "./StudioPhraseList.tsx?raw";
+import tauriConf from "../../src-tauri/tauri.conf.json";
 
 // R4.9: sürükle-bırak geri bildirimi ve seçim dikdörtgeni (Saul'un kararları).
 
 describe("klasöre bırakma (R4.9)", () => {
+  it("Windows'ta HTML5 sürükle-bırak için Tauri'nin yerel bırakma yakalaması ana pencerede kapalı", () => {
+    const main = tauriConf.app.windows.find((w: { label: string }) => w.label === "main");
+    expect(main?.dragDropEnabled).toBe(false);
+  });
+
   it("Ctrl kopyalar, yoksa taşır; dropEffect dragover'da ayarlanır", () => {
     expect(sidebarSource).toContain('e.dataTransfer.dropEffect = copy ? "copy" : "move"');
     expect(sidebarSource).toContain("const copy = e.ctrlKey");

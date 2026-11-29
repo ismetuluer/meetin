@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.24] - 2026-11-29
+
+### Düzeltildi
+- İfadeler klasörlere, klasörler başka klasörlere sürüklenip bırakılamıyordu: pencere sürüklemeyi sayfaya iletmiyordu. Artık sürükleme etiketi, bırakma vurgusu ve taşıma çalışıyor.
+
 ## [1.5.23] - 2026-11-29
 
 ### Eklendi

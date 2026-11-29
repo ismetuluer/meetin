@@ -357,7 +357,9 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - Opus: `move_folder` (ata zinciri taranır, döngü reddedilir), silmede alt klasörler silinenin üstüne bağlanır, `folder_path_map` ile dışa aktarmada `A/B` yolu, içe aktarmada yol parça parça kurulur. Rust testleri: 2 yeni, toplam geçiyor; clippy temiz.
   - Sonnet: kenar çubuğunda ağaç (ok, girinti, `--yay` belirteçleriyle açılıp kapanma, hareket azaltmada kapalı), klasör sürükle-bırak (köke bırakmak için "Klasörler" başlığı), sürüklerken kapalı klasör üzerinde 600 ms bekleyince açılır, sağ tıkta "Alt klasör ekle", açık klasörler hatırlanır. Üst klasör sayısı ve listesi alt klasörlerdeki ifadeleri de kapsar (çift kayıt bir kez).
   - **Uygulamada denendi (Opus):** alt klasör ekleme, ok ile kapatıp açma, alt klasörü silme. Vitest 216, tsc temiz.
-  - **Denenmedi:** klasörü fareyle sürükleyip taşıma, üzerinde bekleyince açılma, gerçek dosyayla klasör yollu dışa/içe aktarma (yalnız birim testte).
+  - **Saul'un denemesi (v1.5.23):** ifade klasöre, klasör klasöre bırakılamıyordu. Neden: Tauri'nin Windows'taki yerel bırakma yakalaması (`dragDropEnabled`, varsayılan açık) HTML5 sürükle-bırakı sayfaya iletmiyor; R4.9'dan beri böyleydi, kaynak testleri yakalamadı. v1.5.24'te ana pencerede kapatıldı (`tauri.conf.json`, test r49DragDrop).
+  - **v1.5.24 uygulamada denendi (Opus):** ifade klasör üzerinde vurgu + etiket gösteriyor; klasör başka klasörün altına taşındı ve "Klasörler" başlığına bırakılarak köke geri alındı.
+  - **Denenmedi:** ifadeyi klasöre gerçekten bırakma (Saul'un verisi değişmesin diye son bırakma yapılmadı), üzerinde bekleyince açılma, gerçek dosyayla klasör yollu dışa/içe aktarma (yalnız birim testte).
   - **Bilinen:** Sağ tıktaki Taşı/Kopyala alt menüleri ve formdaki klasör seçici klasörleri düz liste gösterir.
 
 ---
