@@ -5,6 +5,7 @@
 export type IconName =
   | "plus"
   | "arrowLeft"
+  | "arrowRight"
   | "check"
   | "panelRight"
   | "copy"
@@ -22,6 +23,7 @@ export type IconName =
 const PATHS: Record<IconName, string> = {
   plus: "M8 3.5v9M3.5 8h9",
   arrowLeft: "M12.5 8h-9M7 4 3 8l4 4",
+  arrowRight: "M3.5 8h9M9 4l4 4-4 4",
   check: "M3.5 8.5 6.5 11.5 12.5 4.5",
   /** Sağda dikey bölmesi olan pencere: ifade formunu aç/kapat (R4.10) */
   /** İki üst üste sayfa: kopyala (R3.0g, tike dönüşür) */

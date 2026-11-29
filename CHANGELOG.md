@@ -8,6 +8,14 @@
 - Klasöre kısaltma: klasöre sağ tıklayıp "Kısaltma ata…". Kısaltmayı yazınca klasördeki etkin ifadelerin hepsi, eklenme sırasıyla yazılır. Ayarlar > Genel'den ayraç (alt alta, boş satırla, yan yana) ve alt klasörlerin dahil olup olmadığı seçilir. Klasör kısaltması ifade kısaltmalarıyla çakışamaz.
 - Küçük hareketler: klasör değişince satırlar sırayla gelir; klasöre bırakınca sayı zıplar; kısaltma çakışınca kutu sallanır; arama kutusu klavyeyle odaklanınca esner; pano geçmişinde kopyalayınca simge tike döner; aç/kapa anahtarının topu esneyerek kayar; haftalık sayaç dönerek değişir. Hareket azaltma ayarı açıksa hepsi kapalı.
 - "Çöp kutusunu boşalt" basılı tutularak onaylanır; erken bırakınca iptal olur.
+- Maskota sağ tıklayınca menü koyunun çevresinde daire olarak açılır (Duraklat, Studio, Ses, Pota, Gizle, Çık); ok tuşları ve Esc ile de kullanılır. Ekran kenarında koyun yerinde kalır.
+- Etkin anahtarının yanında zil: duraklatınca ve sürdürünce sallanır. Motor çalışırken yanındaki nokta yumuşakça atar.
+- İçe aktarma ve güncelleme denetiminde üç noktalı bekleme göstergesi; güncelleme indirilirken yüzdeli halka.
+- Ayarlardaki seçicilerde seçim kayarak geçer; ada saydamlığı çentikli kaydırıcıyla ayarlanır.
+- Yedekten geri yükleme basılı tutularak onaylanır.
+- Kaydedince "Kaydedildi" kısa bir sevinçle görünür; "Kopyasını oluştur" düğmesi tike döner; sürüm geçmişi kartları derinlikli yığın olarak açılır.
+- İstatistik: Gün / Hafta / Ay sekmeleri ve son 14 gün, 12 hafta, 12 aylık sütunlar; sayılar dönerek değişir.
+- İlk açılış tanıtımında adım çubuğu ve son adımda yapılacaklar listesi (ilk ifade, ilk genişletme, ilk klasör).
 
 ### Değişti
 - Silinen klasör, alt klasörleri ve yalnız bu klasörlerde olan ifadeleriyle çöp kutusuna gider; başka bir klasörde de olan ifade yerinde kalır. Çöp kutusundan "Geri yükle" ile klasör ağacı, renkleri, kısaltması ve ifadeleriyle aynı yerine döner. Çöpü boşaltınca ya da 30 gün sonra kalıcı silinir.

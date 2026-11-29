@@ -190,7 +190,8 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - [x] Copy Button: "Kopyasını oluştur" düğmesi.
   - [x] Depth Stack (04-16): sürüm geçmişi.
   - [x] Odometer + Leaf Tabs (04-22): İstatistik sayıları ve gün/hafta/ay sütunları. Yeni komut `get_usage_series` (Opus): son 14 gün / 12 hafta (Pazartesi) / 12 ay, yerel saat, boş dönem 0, yalnız sayı.
-  - [ ] Step Track + Checklist (05-33, 04-33): ilk açılış tanıtımı.
+  - [x] Step Track + Checklist (05-33, 04-33): ilk açılış tanıtımı. Mevcut 3 adım aynen korundu; adım çubuğu, oklar, Atla; son adımda gerçek duruma bağlı yapılacaklar (ilk ifade, ilk genişletme, ilk klasör). Pencereye `role="dialog"`, odak tuzağı ve Esc eklendi.
+  - **İkinci seçim testi:** Oto: r30gMoments2/3/4, r30gOnboarding, Rust `radial_window_origin`, `download_percent`, `bucketize_usage`. **Uygulamada denenmedi.**
 - **Yapılan (v1.5.25, Sonnet · Opus denetim):** `src/studio/microMotion.ts` (saf mantık), `useShake.ts`, `src/studio/moments.css` + `src/design/moments.css`, `HoldButton.tsx`, `Odometer.tsx`; Toggle'a esneme. Çöp boşaltmada önceden onay yoktu, doğrudan tıklamaydı; şimdi ~1,2 sn basılı tutma (Enter/Boşluk da). Arama kutusu yalnız klavye odağında esner (tıklama komut paletini hemen açtığı için). Satır sıralı girişi ilk açılışta değil, görünüm/klasör değişince oynar; ilk 12 satır kademeli.
   - **Test:** Oto: r30gMoments (16) + renk taraması. **Uygulamada denenmedi** (Saul isteği: kalan işler bitince toplu deneme).
 

@@ -1208,6 +1208,9 @@ export function StudioView() {
       {showOnboarding && (
         <OnboardingModal
           initialName={userName}
+          phraseCount={activePhrases.length}
+          usageTotal={stats?.total_count ?? null}
+          folderCount={folders.length}
           onFinish={() => {
             setShowOnboarding(false);
             void loadAll();

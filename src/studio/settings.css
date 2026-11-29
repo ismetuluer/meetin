@@ -553,6 +553,215 @@ html.has-mica-backdrop .settings-content {
   gap: 2px;
 }
 
+.onboarding-wake {
+  cursor: pointer;
+}
+
+.onboarding-name {
+  width: 100%;
+  text-align: left;
+  margin-top: 6px;
+}
+
+.onboarding-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Step Track (R3.0g): üç nokta bir çizgiyle bağlı; dolgu --fill (0..1) ile adımdan adıma yaylanır */
+.step-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 12px 0;
+}
+
+.step-track-line {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  background: var(--cizgi);
+  overflow: hidden;
+}
+
+.step-track-fill {
+  display: block;
+  height: 100%;
+  background: var(--vurgu);
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left center;
+  transition: transform var(--yay-sure) var(--yay-egri);
+}
+
+.step-dot {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid var(--cizgi);
+  background: var(--yuzey);
+  color: var(--vurgu-ustu);
+  transition:
+    transform var(--yay-sure-kisa) var(--yay-egri),
+    background-color var(--yay-sure-kisa) ease,
+    border-color var(--yay-sure-kisa) ease;
+}
+
+.step-dot .ui-icon {
+  transform: scale(0);
+  transition: transform var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.step-dot.is-current {
+  transform: scale(1.3);
+  border-color: var(--vurgu);
+}
+
+.step-dot.is-done {
+  background: var(--vurgu);
+  border-color: var(--vurgu);
+}
+
+.step-dot.is-done .ui-icon {
+  transform: scale(1);
+}
+
+.step-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.step-arrow[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.onboarding-step {
+  animation: onboarding-step-in var(--yay-sure-kisa) var(--yay-egri) both;
+}
+
+@keyframes onboarding-step-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+/* Checklist (R3.0g): tamamlanan görev yaylı tik ve üstü çizili yazı alır */
+.onboarding-checklist {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checklist-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--cizgi);
+  background: var(--yuzey-2);
+}
+
+.checklist-box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1.5px solid var(--cizgi);
+  color: var(--vurgu-ustu);
+  transition:
+    background-color var(--yay-sure-kisa) ease,
+    border-color var(--yay-sure-kisa) ease;
+}
+
+.checklist-box .ui-icon {
+  transform: scale(0);
+  transition: transform var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.checklist-item.is-done .checklist-box {
+  background: var(--basari);
+  border-color: var(--basari);
+}
+
+.checklist-item.is-done .checklist-box .ui-icon {
+  transform: scale(1);
+}
+
+.checklist-label {
+  position: relative;
+  transition: color var(--yay-sure-kisa) ease;
+}
+
+.checklist-label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.checklist-item.is-done .checklist-label {
+  color: var(--metin-ikincil);
+}
+
+.checklist-item.is-done .checklist-label::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-track-fill,
+  .step-dot,
+  .step-dot .ui-icon,
+  .checklist-box,
+  .checklist-box .ui-icon,
+  .checklist-label,
+  .checklist-label::after {
+    transition: none;
+  }
+
+  .onboarding-step {
+    animation: none;
+  }
+}
+
 .update-header-row {
   display: flex;
   align-items: center;
