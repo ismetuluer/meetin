@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import type { MascotAnim } from "../mascot/mascotMachine";
 
 // Ada penceresinin görünüm kipleri
-export type IslandMode = "mascot" | "pill" | "suggest" | "search" | "add" | "fill" | "menu";
+export type IslandMode = "mascot" | "pill" | "suggest" | "search" | "add" | "fill" | "radial";
 
 export interface FormFieldDto {
   name: string;

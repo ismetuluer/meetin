@@ -33,13 +33,20 @@ pub(crate) fn set_mascot_mode(app: AppHandle, state: State<'_, AppState>, mode: 
         "suggest" => {
             resize_mascot_window(&app, &state.mascot, 360.0, 96.0, false);
         }
-        "menu" => {
-            resize_mascot_window(&app, &state.mascot, 224.0, 286.0, true);
-        }
         _ => {
             resize_mascot_window(&app, &state.mascot, 100.0, 100.0, false);
         }
     }
+}
+
+/// Maskotun dairesel sağ tık menüsünü açar (R3.0g); koyunun pencere içindeki merkezini döner.
+#[tauri::command]
+pub(crate) fn open_mascot_radial(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<crate::windows::mascot::RadialLayout, String> {
+    crate::windows::mascot::open_radial_window(&app, &state.mascot)
+        .ok_or_else(|| "Maskot penceresi bulunamadı".to_string())
 }
 
 #[tauri::command]

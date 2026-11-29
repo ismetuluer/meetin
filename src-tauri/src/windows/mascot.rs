@@ -247,6 +247,88 @@ pub fn resize_mascot_window(
     }
 }
 
+/// Dairesel menü (R3.0g Radial Menu) penceresinin mantıksal kenar uzunluğu.
+pub const RADIAL_SIZE: f64 = 300.0;
+/// Küçük maskot penceresinin mantıksal kenar uzunluğu.
+const COMPACT_SIZE: f64 = 100.0;
+
+/// Dairesel menü açıkken koyunun pencere içindeki merkezi (mantıksal piksel).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct RadialLayout {
+    pub size: f64,
+    pub sheep_x: f64,
+    pub sheep_y: f64,
+}
+
+/// Koyun merkezini (fiziksel) pencerenin ortasına getiren sol üst köşe; ekran kenarında
+/// pencere içeri itilir, koyun yerinde kalır ve ortadan kayar. Dönen: (x, y, koyun_x, koyun_y),
+/// koyun konumu pencere içinde fiziksel piksel.
+pub fn radial_window_origin(
+    sheep_cx: i32,
+    sheep_cy: i32,
+    size_phys: i32,
+    monitor: (i32, i32, i32, i32),
+) -> (i32, i32, i32, i32) {
+    let (mx, my, mw, mh) = monitor;
+    let half = size_phys / 2;
+    let x = (sheep_cx - half).clamp(mx, (mx + mw - size_phys).max(mx));
+    let y = (sheep_cy - half).clamp(my, (my + mh - size_phys).max(my));
+    (x, y, sheep_cx - x, sheep_cy - y)
+}
+
+/// Maskot penceresini koyun ortada kalacak biçimde dairesel menü boyutuna büyütür (saydam
+/// zemin, odaklanabilir). Kapanınca `resize_mascot_window(…100…)` eski konuma döndürür.
+pub fn open_radial_window(app: &AppHandle, state: &MascotWindowState) -> Option<RadialLayout> {
+    let win = app.get_webview_window(MASCOT_LABEL)?;
+    let pos = win.outer_position().ok()?;
+    if let Ok(mut anchor) = state.anchor_pos.lock() {
+        if anchor.is_none() {
+            *anchor = Some((pos.x, pos.y));
+            state.moved_while_expanded.store(false, Ordering::Relaxed);
+        }
+    }
+    let (ax, ay) = state
+        .anchor_pos
+        .lock()
+        .ok()
+        .and_then(|g| *g)
+        .unwrap_or((pos.x, pos.y));
+    let scale = win.scale_factor().unwrap_or(1.0);
+    let size_phys = (RADIAL_SIZE * scale).round() as i32;
+    let half_compact = (COMPACT_SIZE * scale / 2.0).round() as i32;
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| win.primary_monitor().ok().flatten())
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width as i32,
+                m.size().height as i32,
+            )
+        })
+        .unwrap_or((i32::MIN / 4, i32::MIN / 4, i32::MAX / 2, i32::MAX / 2));
+    let (x, y, sx, sy) =
+        radial_window_origin(ax + half_compact, ay + half_compact, size_phys, monitor);
+
+    #[cfg(windows)]
+    apply_no_activate(&win, false);
+    if state.island_backdrop_active.swap(false, Ordering::Relaxed) {
+        backdrop::apply_mascot_backdrop(&win, backdrop::WindowRole::MascotCompact, false);
+    }
+    let _ = win.set_size(LogicalSize::new(RADIAL_SIZE, RADIAL_SIZE));
+    let _ = win.set_position(PhysicalPosition::new(x, y));
+    let _ = win.show();
+    let _ = win.set_focus();
+    Some(RadialLayout {
+        size: RADIAL_SIZE,
+        sheep_x: f64::from(sx) / scale,
+        sheep_y: f64::from(sy) / scale,
+    })
+}
+
 /// Arama adası açılmadan önce önceki etkin pencereyi yakalar.
 pub fn capture_foreground_target(app: &AppHandle, state: &MascotWindowState) {
     #[cfg(windows)]
@@ -560,5 +642,32 @@ mod win_impl {
 
             info_ok.is_ok() && elevation.TokenIsElevated != 0
         }
+    }
+}
+
+#[cfg(test)]
+mod radial_tests {
+    use super::radial_window_origin;
+
+    #[test]
+    fn dairesel_menu_koyunu_ortalar_kenarda_iceri_iter() {
+        let mon = (0, 0, 1920, 1080);
+        // Ortada: koyun tam merkezde
+        assert_eq!(
+            radial_window_origin(960, 540, 300, mon),
+            (810, 390, 150, 150)
+        );
+        // Sol üst köşede: pencere ekranda kalır, koyun yerinde, merkezden kayar
+        assert_eq!(radial_window_origin(50, 40, 300, mon), (0, 0, 50, 40));
+        // Sağ alt köşe
+        assert_eq!(
+            radial_window_origin(1900, 1070, 300, mon),
+            (1620, 780, 280, 290)
+        );
+        // İkinci monitör (negatif konum)
+        assert_eq!(
+            radial_window_origin(-1000, 500, 300, (-1920, 0, 1920, 1080)),
+            (-1150, 350, 150, 150)
+        );
     }
 }

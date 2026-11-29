@@ -14,6 +14,7 @@ import {
   playWallImpactSound,
 } from "../mascot/mascotMachine";
 import { ShortcutField } from "../design/Kbd";
+import { LoadingDots } from "../design/LoadingDots";
 import { Toggle } from "../design/Toggle";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { captureShortcutCombo } from "./shortcutCapture";
@@ -697,9 +698,14 @@ export function SettingsView({
                     }
                   }}
                 >
-                  {checkingUpdate
-                    ? t("settings.checkingUpdate")
-                    : t("settings.checkUpdateBtn")}
+                  {checkingUpdate ? (
+                    <>
+                      <LoadingDots />{" "}
+                      {t("settings.checkingUpdate")}
+                    </>
+                  ) : (
+                    t("settings.checkUpdateBtn")
+                  )}
                 </button>
               </div>
 

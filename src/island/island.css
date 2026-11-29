@@ -279,50 +279,107 @@ html.has-acrylic-backdrop .island-search-panel {
   color: var(--metin-ikincil);
 }
 
-/* Sağ tık kısa menüsü */
-.mascot-menu {
+/* Dairesel sağ tık menüsü (R3.0g Radial Menu): düğmeler koyunun merkezinden yaylı açılır */
+.radial-root {
+  position: relative;
   width: 100%;
   height: 100%;
-  padding: 6px;
-  border-radius: var(--r-lg);
-  background: var(--ada-zemin);
-  color: var(--ada-metin);
-  border: 1px solid var(--cizgi);
-  box-shadow: var(--golge-4);
-  backdrop-filter: blur(18px);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  animation: islandMorphIn 200ms ease both;
+  background: transparent;
 }
 
-.mascot-menu-item {
+.radial-sheep {
   all: unset;
-  padding: 8px 12px;
-  border-radius: var(--r-md);
-  font-size: 13px;
-  font-weight: 500;
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.mascot-menu-item:hover {
+.radial-sheep:focus-visible {
+  outline: 2px solid var(--vurgu);
+  outline-offset: 2px;
+}
+
+.radial-item {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  margin: -20px 0 0 -20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ada-zemin);
+  color: var(--ada-metin);
+  border: 1px solid var(--cizgi);
+  box-shadow: var(--golge-2);
+  cursor: pointer;
+  transform: translate(var(--dx), var(--dy));
+  animation: radial-out var(--yay-sure) var(--yay-egri) backwards;
+  animation-delay: calc(var(--i) * var(--yay-sure-kisa) / 8);
+  transition:
+    scale var(--yay-sure-kisa) var(--yay-egri),
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.radial-item:hover,
+.radial-item:focus-visible {
+  scale: 1.12;
   background: var(--vurgu-zayif);
   color: var(--vurgu);
 }
 
-.mascot-menu-sep {
-  height: 1px;
-  background: var(--cizgi);
-  margin: 2px 6px;
+.radial-item:focus-visible {
+  outline: 2px solid var(--vurgu);
+  outline-offset: 2px;
+}
+
+.radial-item.is-danger:hover,
+.radial-item.is-danger:focus-visible {
+  color: var(--hata);
+}
+
+@keyframes radial-out {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+}
+
+.radial-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ada-zemin);
+  color: var(--ada-metin);
+  border: 1px solid var(--cizgi);
+  box-shadow: var(--golge-1);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .island-pill,
   .island-search-panel,
-  .mascot-menu,
   .mascot-hit {
     animation: none !important;
     transition: opacity 100ms ease !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radial-item {
+    animation: none;
+    transition: none;
   }
 }
 

@@ -63,8 +63,48 @@
   border-color: var(--hata);
 }
 
+
+/* Three Dot Bounce: bekleme göstergesi */
+.loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.loading-dots > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: dot-bounce calc(var(--yay-sure) * 3) var(--yay-egri) infinite;
+}
+
+.loading-dots > i:nth-child(2) {
+  animation-delay: calc(var(--yay-sure-kisa) / 3);
+}
+
+.loading-dots > i:nth-child(3) {
+  animation-delay: calc(var(--yay-sure-kisa) * 2 / 3);
+}
+
+@keyframes dot-bounce {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .odometer-strip {
     transition: none;
+  }
+
+  .loading-dots > i {
+    animation: none;
   }
 }

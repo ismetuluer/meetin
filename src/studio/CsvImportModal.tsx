@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
+import { LoadingDots } from "../design/LoadingDots";
 import type {
   ConflictStrategy,
   CsvColumnMapping,
@@ -299,6 +300,7 @@ export function CsvImportModal({ initialFile, onClose, onImported }: CsvImportMo
         </div>
 
         <div className="modal-footer">
+          {busy && <LoadingDots label={t("csv.importing")} />}
           <button
             type="button"
             className="btn"

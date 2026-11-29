@@ -62,3 +62,11 @@ export function splitAroundNumber(template: string): [string, string] {
   if (i < 0) return [template, ""];
   return [template.slice(0, i), template.slice(i + "{count}".length)];
 }
+
+/** Etkin/Durdu zilinin sallanma türü: yalnız değer değişince (ilk çizimde değil). */
+export type BellSwing = "pause" | "resume";
+
+export function bellSwing(prevPaused: boolean, paused: boolean): BellSwing | null {
+  if (prevPaused === paused) return null;
+  return paused ? "pause" : "resume";
+}

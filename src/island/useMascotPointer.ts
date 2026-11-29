@@ -16,7 +16,6 @@ import {
   createVelocityTracker,
   type ThrowState,
 } from "../mascot/throwPhysics";
-import type { IslandMode } from "./islandTypes";
 
 interface MascotPointerDeps {
   paused: boolean;
@@ -26,7 +25,7 @@ interface MascotPointerDeps {
   setAnim: Dispatch<SetStateAction<MascotAnim>>;
   setFlightAngleDeg: Dispatch<SetStateAction<number>>;
   playAnim: (next: MascotAnim, allowBaaSound?: boolean) => void;
-  setMode: Dispatch<SetStateAction<IslandMode>>;
+  openRadial: () => Promise<void>;
   openSearch: () => Promise<void>;
   basketballModeRef: RefObject<boolean>;
   lastUserRef: RefObject<number>;
@@ -42,7 +41,7 @@ export function useMascotPointer({
   setAnim,
   setFlightAngleDeg,
   playAnim,
-  setMode,
+  openRadial,
   openSearch,
   basketballModeRef,
   lastUserRef,
@@ -273,8 +272,7 @@ export function useMascotPointer({
   function handleMascotContextMenu(e: ReactMouseEvent) {
     e.preventDefault();
     lastUserRef.current = Date.now();
-    setMode("menu");
-    void invoke("set_mascot_mode", { mode: "menu" });
+    void openRadial();
   }
 
   return {

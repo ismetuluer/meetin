@@ -566,6 +566,7 @@ pub fn run() {
             commands::import_export::parse_csv_preview,
             commands::import_export::import_csv_phrases,
             commands::mascot::set_mascot_mode,
+            commands::mascot::open_mascot_radial,
             commands::mascot::move_mascot_window,
             commands::mascot::get_mascot_monitor_layout,
             commands::mascot::save_mascot_position,

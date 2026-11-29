@@ -177,6 +177,20 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - [x] Hold to Confirm (05-28): "Çöp kutusunu boşalt" basılı tutularak onaylanır.
   - [x] Odometer (04-29): haftalık genişletme sayısı dönerek değişir.
   - Hepsi `prefers-reduced-motion` ile kapalı, ortak `--yay-*` belirteçleri.
+- **İkinci seçim (Saul, 2026-11-29; ilk öneri listesinin kalanı):**
+  - [x] Radial Menu (04-35): maskota sağ tık → Duraklat · Studio · Ses · Pota · Gizle · Çıkış koyunun çevresinde açılır. Pencere koyun ortada kalacak biçimde 300 px'e büyür (`open_mascot_radial`, ekran kenarında koyun yerinde kalır).
+  - [x] Bell Toggle (04-23): Etkin/Durdu anahtarı geçişte zil gibi sallanır.
+  - [x] Triple Pulse (05-22): "Etkin" iken dinliyor göstergesi.
+  - [x] Three Dot Bounce (05-31): içe aktarma ve güncelleme kontrolünde yükleniyor.
+  - [ ] Align Switch (05-16): Sistem/Açık/Koyu ve diğer parçalı seçicilerde kayan seçim zemini.
+  - [ ] Notch Slider (05-19): yazı boyutu / saydamlık çentikli kaydırıcı.
+  - [ ] Download Ring (04-21): güncelleme indirme ilerlemesi.
+  - [ ] Hold to Confirm: yedekten geri yükleme.
+  - [ ] Tada (05-35): "Kaydedildi" geri bildirimi.
+  - [ ] Copy Button: "Kopyasını oluştur" düğmesi.
+  - [ ] Depth Stack (04-16): sürüm geçmişi.
+  - [ ] Odometer + Leaf Tabs (04-22): İstatistik sayıları ve gün/hafta/ay sütunları.
+  - [ ] Step Track + Checklist (05-33, 04-33): ilk açılış tanıtımı.
 - **Yapılan (v1.5.25, Sonnet · Opus denetim):** `src/studio/microMotion.ts` (saf mantık), `useShake.ts`, `src/studio/moments.css` + `src/design/moments.css`, `HoldButton.tsx`, `Odometer.tsx`; Toggle'a esneme. Çöp boşaltmada önceden onay yoktu, doğrudan tıklamaydı; şimdi ~1,2 sn basılı tutma (Enter/Boşluk da). Arama kutusu yalnız klavye odağında esner (tıklama komut paletini hemen açtığı için). Satır sıralı girişi ilk açılışta değil, görünüm/klasör değişince oynar; ilk 12 satır kademeli.
   - **Test:** Oto: r30gMoments (16) + renk taraması. **Uygulamada denenmedi** (Saul isteği: kalan işler bitince toplu deneme).
 

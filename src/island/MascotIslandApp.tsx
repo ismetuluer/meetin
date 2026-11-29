@@ -16,7 +16,11 @@ import { renderFillIsland, useFillIsland } from "./FillIsland";
 import { usePanelDrag, type PanelTopProps } from "./IslandPanel";
 import { renderNoticePill, renderSuggestBar } from "./IslandPills";
 import type { IslandMode, PillNotice, SheepView } from "./islandTypes";
-import { renderMascotMenu } from "./MascotMenu";
+import {
+  RadialMenu,
+  buildRadialItems,
+  type RadialWindowLayout,
+} from "./RadialMenu";
 import { renderSearchIsland, useSearchIsland } from "./SearchIsland";
 import { useIslandEvents } from "./useIslandEvents";
 import { useMascotPointer } from "./useMascotPointer";
@@ -44,6 +48,7 @@ export function MascotIslandApp() {
   const [pillNotice, setPillNotice] = useState<PillNotice | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
   const [updateAvailable, setUpdateAvailable] = useState<string | null>(null);
+  const [radialLayout, setRadialLayout] = useState<RadialWindowLayout | null>(null);
   const modeRef = useRef<IslandMode>("mascot");
   useEffect(() => {
     modeRef.current = mode;
@@ -153,6 +158,19 @@ export function MascotIslandApp() {
     await invoke("set_mascot_mode", { mode: "mascot" });
   }, [mode]);
 
+  // Sağ tık: pencere 300 px'e büyür, koyun ekranda yerinde kalır (R3.0g). Pencere büyüyene dek
+  // koyun çizilmez (boş "radial" kipi), böylece yanlış yerde görünüp sıçramaz.
+  const openRadial = useCallback(async () => {
+    cancelThrow();
+    setRadialLayout(null);
+    setMode("radial");
+    try {
+      setRadialLayout(await invoke<RadialWindowLayout>("open_mascot_radial"));
+    } catch (err) {
+      showNoticePill({ ok: false, text: String(err) }, "sad");
+    }
+  }, [cancelThrow, showNoticePill]);
+
   const search = useSearchIsland({
     phrases,
     loadPhrases,
@@ -186,7 +204,7 @@ export function MascotIslandApp() {
     setAnim,
     setFlightAngleDeg,
     playAnim,
-    setMode,
+    openRadial,
     openSearch,
     basketballModeRef,
     lastUserRef,
@@ -255,7 +273,7 @@ export function MascotIslandApp() {
 
   // Ada/menü açıkken odak nerede olursa olsun Esc ile kapat + odak kaybında kapat
   useEffect(() => {
-    if (mode !== "search" && mode !== "add" && mode !== "fill" && mode !== "menu") return;
+    if (mode !== "search" && mode !== "add" && mode !== "fill" && mode !== "radial") return;
 
     function onWindowKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -284,18 +302,28 @@ export function MascotIslandApp() {
     onClose: () => void closeToMascot(),
   });
 
-  if (mode === "menu") {
-    return renderMascotMenu({
-      paused,
-      soundEnabled,
-      setSoundEnabled,
-      mascotSize,
-      soundBaa,
-      soundThrow,
-      soundImpact,
-      basketballMode,
-      closeToMascot,
-    });
+  if (mode === "radial") {
+    return (
+      <RadialMenu
+        layout={radialLayout}
+        items={buildRadialItems({
+          paused,
+          soundEnabled,
+          setSoundEnabled,
+          mascotSize,
+          soundBaa,
+          soundThrow,
+          soundImpact,
+          basketballMode,
+          closeToMascot,
+        })}
+        sheep={{ ...sheep, anim: paused ? "sleep" : anim }}
+        sheepPx={mascotSize === "small" ? 62 : mascotSize === "large" ? 84 : 70}
+        showUpdateDot={Boolean(updateAvailable)}
+        onClose={() => void closeToMascot()}
+        onError={(err) => showNoticePill({ ok: false, text: String(err) }, "sad")}
+      />
+    );
   }
 
   if (mode === "suggest" && suggestions.length > 0) {

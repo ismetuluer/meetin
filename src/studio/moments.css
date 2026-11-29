@@ -81,11 +81,106 @@
   scale: 1;
 }
 
+/* Bell Toggle + Triple Pulse: Etkin/Durdu anahtarının yanındaki durum göstergesi */
+.engine-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.engine-bell {
+  display: inline-flex;
+  transform-origin: 50% 15%;
+}
+
+.engine-bell[data-swing="pause"] {
+  animation: bell-swing-pause calc(var(--yay-sure) * 2) linear;
+}
+
+.engine-bell[data-swing="resume"] {
+  animation: bell-swing-resume calc(var(--yay-sure) * 2) linear;
+}
+
+@keyframes bell-swing-pause {
+  20% {
+    rotate: 16deg;
+  }
+  45% {
+    rotate: -11deg;
+  }
+  70% {
+    rotate: 5deg;
+  }
+}
+
+@keyframes bell-swing-resume {
+  20% {
+    rotate: -16deg;
+  }
+  45% {
+    rotate: 11deg;
+  }
+  70% {
+    rotate: -5deg;
+  }
+}
+
+.engine-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--metin-pasif);
+}
+
+.engine-dot.is-listening {
+  background: var(--basari);
+}
+
+.engine-dot > i {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--basari);
+  opacity: 0;
+}
+
+.engine-dot.is-listening > i {
+  display: block;
+  animation: engine-ring calc(var(--yay-sure) * 8) var(--yay-egri) infinite;
+}
+
+.engine-dot.is-listening > i:nth-child(2) {
+  animation-delay: calc(var(--yay-sure) * 2.5);
+}
+
+.engine-dot.is-listening > i:nth-child(3) {
+  animation-delay: calc(var(--yay-sure) * 5);
+}
+
+@keyframes engine-ring {
+  from {
+    opacity: 0.45;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 3;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .swipe-row-wrap.is-stagger-in,
   .nav-count.is-bump,
-  [data-shake="on"] {
+  [data-shake="on"],
+  .engine-bell[data-swing],
+  .engine-dot.is-listening > i {
     animation: none;
+  }
+
+  .engine-dot.is-listening > i {
+    display: none;
   }
 
   .command-search-pill,
