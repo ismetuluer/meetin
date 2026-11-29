@@ -27,7 +27,7 @@ import {
   type SidebarView,
   type SortMode,
 } from "./studioHelpers";
-import type { ClipboardHistoryRecord, PhraseRecord, UsageStats } from "./types";
+import type { ClipboardHistoryRecord, FolderTrashItem, PhraseRecord, UsageStats } from "./types";
 import { Icon } from "../design/Icon";
 import { HoldButton } from "../design/HoldButton";
 import { STAGGER_ACTIVE_MS, staggerDelayMs, viewKeyOf } from "./microMotion";
@@ -63,6 +63,7 @@ interface StudioPhraseListProps {
   onConvertClipboard: (content: string, html: string | null) => void;
   setContextMenu: Dispatch<SetStateAction<ContextMenuState>>;
   handleSoftDelete: (id: number) => Promise<void>;
+  folderTrash: FolderTrashItem[];
   loadAll: () => Promise<void>;
   setError: SetMessage;
   setNotice: SetMessage;
@@ -96,6 +97,7 @@ export function StudioPhraseList({
   onConvertClipboard,
   setContextMenu,
   handleSoftDelete,
+  folderTrash,
   loadAll,
   setError,
   setNotice,
@@ -376,7 +378,14 @@ export function StudioPhraseList({
         ) : view.kind === "stats" ? (
           <StatsList stats={stats} />
         ) : view.kind === "trash" ? (
-          <TrashList phrases={displayedPhrases} loadAll={loadAll} setError={setError} />
+          <TrashList
+            phrases={displayedPhrases}
+            folders={folderTrash}
+            query={query}
+            loadAll={loadAll}
+            setError={setError}
+            setNotice={setNotice}
+          />
         ) : displayedPhrases.length === 0 && query.trim() ? (
           // Arama sonuç vermedi: "henüz ifade yok" demek yanıltıcı olur (R4.3)
           <div className="empty-state">

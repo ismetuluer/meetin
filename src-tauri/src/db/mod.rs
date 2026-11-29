@@ -225,6 +225,21 @@ pub struct FolderDeleteSnapshot {
     pub primary: Vec<(i64, i64)>,
     /// Bu silmeyle çöpe giden ifadeler.
     pub trashed: Vec<i64>,
+    /// Çöp kutusundaki klasör kaydı (`folder_trash.id`).
+    #[serde(default)]
+    pub trash_id: i64,
+}
+
+/// Çöp kutusunda listelenen silinmiş klasör (R4.12).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FolderTrashItem {
+    pub id: i64,
+    pub name: String,
+    pub deleted_at: String,
+    /// Alt klasörler dahil klasör sayısı.
+    pub folder_count: usize,
+    /// Bu silmeyle çöpe giden ifade sayısı.
+    pub phrase_count: usize,
 }
 
 const FOLDER_COLS: &str = "id, parent_id, name, color, sort_order, abbr";
@@ -1273,7 +1288,7 @@ impl Storage {
 
     /// Klasörü alt klasörleriyle birlikte siler (R4.12, Saul kararı). Yalnız silinen ağaçtaki
     /// klasörlerde olan ifadeler çöpe gider; ağacın dışında başka bir klasörde de olan ifadenin
-    /// yalnız bağı kopar. Geri almak için anlık görüntü döner (`restore_deleted_folders`).
+    /// yalnız bağı kopar. Silinen ağaç çöp kutusuna (`folder_trash`) yazılır; `restore_folder_from_trash` geri getirir.
     pub fn delete_folder(&self, id: i64) -> Result<FolderDeleteSnapshot, DbError> {
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
@@ -1374,21 +1389,55 @@ impl Storage {
         for f in folders.iter().rev() {
             tx.execute("DELETE FROM folders WHERE id = ?1", params![f.id])?;
         }
-        tx.commit()?;
-        Ok(FolderDeleteSnapshot {
+        let mut snap = FolderDeleteSnapshot {
             folders,
             links,
             primary,
             trashed,
-        })
+            trash_id: 0,
+        };
+        // Silinen klasör çöp kutusuna girer; oradan ifadeleriyle geri getirilir (Saul kararı)
+        let json = serde_json::to_string(&snap)
+            .map_err(|e| DbError::InvalidInput(format!("Klasör kaydı yazılamadı: {e}")))?;
+        tx.execute(
+            "INSERT INTO folder_trash (name, snapshot) VALUES (?1, ?2)",
+            params![snap.folders[0].name, json],
+        )?;
+        snap.trash_id = tx.last_insert_rowid();
+        tx.commit()?;
+        Ok(snap)
     }
 
-    /// `delete_folder` ile silineni geri getirir (R4.12): klasörler aynı kimliklerle, bağlar ve
-    /// çöpe giden ifadeler. Arada kalıcı silinen ifadeler atlanır. Kimlik ya da kısaltma artık
-    /// kullanılıyorsa hiçbir şey değişmez, hata döner.
-    pub fn restore_deleted_folders(&self, snap: &FolderDeleteSnapshot) -> Result<(), DbError> {
+    /// Çöp kutusundaki klasörü geri getirir (R4.12; Geri al / Ctrl+Z da bunu kullanır): klasörler
+    /// aynı kimliklerle, bağlar ve o silmeyle çöpe giden ifadeler. Arada kalıcı silinen ifadeler
+    /// atlanır. Kimlik ya da kısaltma artık kullanılıyorsa hiçbir şey değişmez, hata döner.
+    pub fn restore_folder_from_trash(&self, trash_id: i64) -> Result<(), DbError> {
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
+        let json: Option<String> = tx
+            .query_row(
+                "SELECT snapshot FROM folder_trash WHERE id = ?1",
+                params![trash_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(json) = json else {
+            return Err(DbError::InvalidInput(
+                "Klasör çöp kutusunda yok (geri getirilmiş ya da silinmiş)".to_string(),
+            ));
+        };
+        let snap: FolderDeleteSnapshot = serde_json::from_str(&json)
+            .map_err(|e| DbError::InvalidInput(format!("Klasör kaydı okunamadı: {e}")))?;
+        Self::restore_snapshot_tx(&tx, &snap)?;
+        tx.execute("DELETE FROM folder_trash WHERE id = ?1", params![trash_id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    fn restore_snapshot_tx(
+        tx: &rusqlite::Transaction<'_>,
+        snap: &FolderDeleteSnapshot,
+    ) -> Result<(), DbError> {
         let restored: std::collections::HashSet<i64> = snap.folders.iter().map(|f| f.id).collect();
         for f in &snap.folders {
             let taken: Option<i64> = tx
@@ -1402,7 +1451,7 @@ impl Storage {
                 ));
             }
             if let Some(abbr) = f.abbr.as_deref() {
-                Self::ensure_unique_abbr_tx(&tx, abbr, AbbrOwner::New)?;
+                Self::ensure_unique_abbr_tx(tx, abbr, AbbrOwner::New)?;
             }
             // Üst klasör geri getirilenlerden değilse ve artık yoksa en üste eklenir
             let parent = match f.parent_id {
@@ -1439,6 +1488,48 @@ impl Storage {
                  WHERE id = ?1 AND deleted_at IS NOT NULL",
                 params![p],
             )?;
+        }
+        Ok(())
+    }
+
+    /// Çöp kutusundaki silinmiş klasörler, en yeni önce (R4.12).
+    pub fn list_folder_trash(&self) -> Result<Vec<FolderTrashItem>, DbError> {
+        let conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let mut stmt = conn.prepare(
+            "SELECT id, name, deleted_at, snapshot FROM folder_trash ORDER BY deleted_at DESC, id DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?,
+            ))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (id, name, deleted_at, json) = row?;
+            let snap: FolderDeleteSnapshot = serde_json::from_str(&json)
+                .map_err(|e| DbError::InvalidInput(format!("Klasör kaydı okunamadı: {e}")))?;
+            out.push(FolderTrashItem {
+                id,
+                name,
+                deleted_at,
+                folder_count: snap.folders.len(),
+                phrase_count: snap.trashed.len(),
+            });
+        }
+        Ok(out)
+    }
+
+    /// Klasörü çöp kutusundan kalıcı siler (R4.12). O silmeyle çöpe giden ifadeler çöpte
+    /// kalır; tek tek geri yüklenebilir ya da silinebilir.
+    pub fn delete_folder_trash_entry(&self, trash_id: i64) -> Result<(), DbError> {
+        let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let tx = conn.transaction()?;
+        let affected = tx.execute("DELETE FROM folder_trash WHERE id = ?1", params![trash_id])?;
+        if affected == 0 {
+            return Err(DbError::NotFound(trash_id));
         }
         tx.commit()?;
         Ok(())
@@ -1684,6 +1775,7 @@ impl Storage {
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
         let affected = tx.execute("DELETE FROM phrases WHERE deleted_at IS NOT NULL", [])?;
+        tx.execute("DELETE FROM folder_trash", [])?;
         tx.commit()?;
         Ok(affected)
     }
@@ -1697,6 +1789,10 @@ impl Storage {
             "DELETE FROM phrases
              WHERE deleted_at IS NOT NULL
                AND deleted_at <= datetime('now', ?1)",
+            params![modifier],
+        )?;
+        tx.execute(
+            "DELETE FROM folder_trash WHERE deleted_at <= datetime('now', ?1)",
             params![modifier],
         )?;
         tx.commit()?;
@@ -2385,7 +2481,7 @@ mod tests {
         assert_eq!(storage.list_folders().unwrap().len(), 1);
 
         // Geri al: aynı kimlikler, renk, kısaltma, bağlar, çöptekiler
-        storage.restore_deleted_folders(&snap).unwrap();
+        storage.restore_folder_from_trash(snap.trash_id).unwrap();
         let folders = storage.list_folders().unwrap();
         let rb = folders.iter().find(|f| f.id == b.id).unwrap();
         assert_eq!(rb.parent_id, Some(a.id));
@@ -2410,8 +2506,55 @@ mod tests {
         assert_eq!(p4_folders, want);
 
         // İkinci kez geri alma bir şey değiştirmez, hata döner
-        assert!(storage.restore_deleted_folders(&snap).is_err());
+        assert!(storage.restore_folder_from_trash(snap.trash_id).is_err());
         assert_eq!(storage.list_folders().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn silinen_klasor_cop_kutusunda_kalir_ve_yeniden_acilista_geri_gelir() {
+        let dir = TempDir::new().unwrap();
+        let db = dir.path().join("meetin.db");
+        let (a_id, p_id, trash_id) = {
+            let storage = Storage::open(&db).unwrap();
+            let a = storage.create_folder("Liderler", None, None).unwrap();
+            storage
+                .create_folder("Dışişleri", Some(a.id), None)
+                .unwrap();
+            let p = phrase_in(&storage, "p1", "bir", &[a.id]);
+            let snap = storage.delete_folder(a.id).unwrap();
+            let items = storage.list_folder_trash().unwrap();
+            assert_eq!(items.len(), 1);
+            assert_eq!(items[0].name, "Liderler");
+            assert_eq!((items[0].folder_count, items[0].phrase_count), (2, 1));
+            assert_eq!(items[0].id, snap.trash_id);
+            (a.id, p.id, snap.trash_id)
+        };
+        // Uygulama kapanıp açıldıktan sonra da çöp kutusundan geri gelir
+        let storage = Storage::open(&db).unwrap();
+        storage.restore_folder_from_trash(trash_id).unwrap();
+        assert!(storage.list_folder_trash().unwrap().is_empty());
+        assert_eq!(storage.list_folders().unwrap().len(), 2);
+        let p = storage.get_phrase(p_id).unwrap().unwrap();
+        assert!(p.deleted_at.is_none());
+        assert_eq!(p.folder_ids, vec![a_id]);
+
+        // Kalıcı silme: klasör kaydı gider, ifade çöpte kalır
+        let snap = storage.delete_folder(a_id).unwrap();
+        storage.delete_folder_trash_entry(snap.trash_id).unwrap();
+        assert!(storage.list_folder_trash().unwrap().is_empty());
+        assert!(storage.restore_folder_from_trash(snap.trash_id).is_err());
+        assert!(storage
+            .get_phrase(p_id)
+            .unwrap()
+            .unwrap()
+            .deleted_at
+            .is_some());
+
+        // Çöpü boşaltmak klasör kayıtlarını da siler
+        let b = storage.create_folder("B", None, None).unwrap();
+        storage.delete_folder(b.id).unwrap();
+        storage.empty_trash().unwrap();
+        assert!(storage.list_folder_trash().unwrap().is_empty());
     }
 
     #[test]
@@ -2423,7 +2566,7 @@ mod tests {
         storage.soft_delete_phrase(p.id).unwrap();
         let snap = storage.delete_folder(a.id).unwrap();
         assert!(snap.trashed.is_empty());
-        storage.restore_deleted_folders(&snap).unwrap();
+        storage.restore_folder_from_trash(snap.trash_id).unwrap();
         assert!(storage.list_phrases(false).unwrap().is_empty());
     }
 

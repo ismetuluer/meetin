@@ -2,7 +2,7 @@
 
 use tauri::State;
 
-use crate::db::{FolderAbbrSeparator, FolderDeleteSnapshot, FolderRecord};
+use crate::db::{FolderAbbrSeparator, FolderDeleteSnapshot, FolderRecord, FolderTrashItem};
 use crate::AppState;
 
 #[tauri::command]
@@ -43,17 +43,37 @@ pub(crate) fn delete_folder(
     Ok(snap)
 }
 
-/// Silinen klasörleri ve ifadelerini geri getirir (R4.12, Geri al / Ctrl+Z).
+/// Çöp kutusundaki klasörü ifadeleriyle geri getirir (R4.12; Geri al / Ctrl+Z da bunu kullanır).
 #[tauri::command]
-pub(crate) fn restore_deleted_folders(
+pub(crate) fn restore_folder_from_trash(
     state: State<'_, AppState>,
-    snapshot: FolderDeleteSnapshot,
+    trash_id: i64,
 ) -> Result<(), String> {
     state
         .storage
-        .restore_deleted_folders(&snapshot)
+        .restore_folder_from_trash(trash_id)
         .map_err(|e| e.to_string())?;
     reload(&state)
+}
+
+/// Çöp kutusundaki silinmiş klasörler (R4.12).
+#[tauri::command]
+pub(crate) fn list_folder_trash(
+    state: State<'_, AppState>,
+) -> Result<Vec<FolderTrashItem>, String> {
+    state.storage.list_folder_trash().map_err(|e| e.to_string())
+}
+
+/// Klasörü çöp kutusundan kalıcı siler; ifadeleri çöpte kalır (R4.12).
+#[tauri::command]
+pub(crate) fn delete_folder_trash_entry(
+    state: State<'_, AppState>,
+    trash_id: i64,
+) -> Result<(), String> {
+    state
+        .storage
+        .delete_folder_trash_entry(trash_id)
+        .map_err(|e| e.to_string())
 }
 
 /// Klasör kısaltmasını ayarlar; boş değer kaldırır (R4.12).

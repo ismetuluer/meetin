@@ -23,6 +23,7 @@ import type {
   AbbrSuggestMode,
   AppRule,
   ClipboardHistoryRecord,
+  FolderTrashItem,
   EngineStatus,
   FolderRecord,
   PhraseRecord,
@@ -73,6 +74,7 @@ export function useStudioEditor({
   const [phrases, setPhrases] = useState<PhraseRecord[]>([]);
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [clipboardItems, setClipboardItems] = useState<ClipboardHistoryRecord[]>([]);
+  const [folderTrash, setFolderTrash] = useState<FolderTrashItem[]>([]);
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [status, setStatus] = useState<EngineStatus | null>(null);
   const [abbrSuggestMode, setAbbrSuggestMode] = useState<AbbrSuggestMode>("initials");
@@ -171,18 +173,20 @@ export function useStudioEditor({
 
   const loadAll = useCallback(async () => {
     try {
-      const [allPhrases, folderList, st, clipList, usage] = await Promise.all([
+      const [allPhrases, folderList, st, clipList, usage, trashedFolders] = await Promise.all([
         invoke<PhraseRecord[]>("list_phrases", { includeDeleted: true }),
         invoke<FolderRecord[]>("list_folders"),
         invoke<EngineStatus>("get_engine_status"),
         invoke<ClipboardHistoryRecord[]>("list_clipboard_history", { limit: 100 }),
         invoke<UsageStats>("get_usage_stats"),
+        invoke<FolderTrashItem[]>("list_folder_trash"),
       ]);
       setPhrases(allPhrases);
       setFolders(folderList);
       setStatus(st);
       setClipboardItems(clipList);
       setStats(usage);
+      setFolderTrash(trashedFolders);
 
       if (!autoSelectedRef.current) {
         autoSelectedRef.current = true;
@@ -470,6 +474,7 @@ export function useStudioEditor({
     phrases,
     folders,
     clipboardItems,
+    folderTrash,
     stats,
     status,
     setAbbrSuggestMode,

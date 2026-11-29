@@ -213,6 +213,17 @@ export interface FolderDeleteSnapshot {
   links: [number, number][];
   primary: [number, number][];
   trashed: number[];
+  /** Çöp kutusundaki klasör kaydı: geri yükleme bu kimlikle yapılır */
+  trash_id: number;
+}
+
+/** `list_folder_trash` satırı: çöpe atılmış klasör ağacı */
+export interface FolderTrashItem {
+  id: number;
+  name: string;
+  deleted_at: string;
+  folder_count: number;
+  phrase_count: number;
 }
 
 export type FolderAbbrSeparator = "new_line" | "blank_line" | "space";

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
-import { formatRelativeDate } from "./studioHelpers";
+import { formatFolderTrashMeta, formatRelativeDate } from "./studioHelpers";
 import { Icon } from "../design/Icon";
 import { COPIED_ICON_MS } from "./microMotion";
 import { VarPreview } from "./VarPreview";
-import type { ClipboardHistoryRecord, PhraseRecord, UsageStats } from "./types";
+import type { ClipboardHistoryRecord, FolderTrashItem, PhraseRecord, UsageStats } from "./types";
 
 type SetMessage = Dispatch<SetStateAction<string | null>>;
 
@@ -192,12 +192,16 @@ export function StatsList({ stats }: { stats: UsageStats | null }) {
 
 interface TrashListProps {
   phrases: PhraseRecord[];
+  folders: FolderTrashItem[];
+  /** Arama kutusu: klasör satırları da ada göre süzülür */
+  query: string;
   loadAll: () => Promise<void>;
   setError: SetMessage;
+  setNotice: SetMessage;
 }
 
 /** Çöp kutusu görünümü: geri yükleme ve kalıcı silme. */
-export function TrashList({ phrases, loadAll, setError }: TrashListProps) {
+export function TrashList({ phrases, folders, query, loadAll, setError, setNotice }: TrashListProps) {
   async function handleRestorePhrase(id: number) {
     setError(null);
     try {
@@ -218,7 +222,33 @@ export function TrashList({ phrases, loadAll, setError }: TrashListProps) {
     }
   }
 
-  if (phrases.length === 0) {
+  async function handleRestoreFolder(trashId: number) {
+    setError(null);
+    try {
+      await invoke("restore_folder_from_trash", { trashId });
+      await loadAll();
+      setNotice(t("studio.folderTrashRestored"));
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  async function handleDeleteFolderEntry(trashId: number) {
+    setError(null);
+    try {
+      await invoke("delete_folder_trash_entry", { trashId });
+      await loadAll();
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  const needle = query.trim().toLocaleLowerCase("tr-TR");
+  const shownFolders = needle
+    ? folders.filter((f) => f.name.toLocaleLowerCase("tr-TR").includes(needle))
+    : folders;
+
+  if (phrases.length === 0 && shownFolders.length === 0) {
     return (
       <div className="empty-state">
         <p className="muted small">{t("studio.trashEmpty")}</p>
@@ -227,6 +257,37 @@ export function TrashList({ phrases, loadAll, setError }: TrashListProps) {
   }
   return (
     <>
+      {shownFolders.map((f) => (
+        <div key={`folder-${f.id}`} className="phrase-list-row trash-folder-row">
+          <div className="row-top-line">
+            <span className="trash-folder-icon" aria-hidden="true">
+              <Icon name="folder" />
+            </span>
+            <strong className="row-title">{f.name}</strong>
+          </div>
+          <div className="row-preview-line muted small">{formatFolderTrashMeta(f)}</div>
+          <div className="row-actions" style={{ marginTop: 6 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              title={t("studio.folderTrashRestoreTip")}
+              aria-label={t("studio.folderTrashRestoreTip")}
+              onClick={() => void handleRestoreFolder(f.id)}
+            >
+              {t("studio.restore")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              title={t("studio.folderTrashDeleteTip")}
+              aria-label={t("studio.folderTrashDeleteTip")}
+              onClick={() => void handleDeleteFolderEntry(f.id)}
+            >
+              {t("studio.hardDelete")}
+            </button>
+          </div>
+        </div>
+      ))}
       {phrases.map((p) => (
         <div key={p.id} className="phrase-list-row">
           <div className="row-top-line">

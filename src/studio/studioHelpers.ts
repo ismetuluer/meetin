@@ -12,6 +12,7 @@ import type {
   CaseMode,
   ClipboardHistoryRecord,
   FolderRecord,
+  FolderTrashItem,
   PhraseRecord,
 } from "./types";
 
@@ -194,6 +195,15 @@ export function formatRelativeDate(iso: string | null): string {
   if (diffDays <= 0) return t("studio.today");
   if (diffDays === 1) return t("studio.yesterday");
   return t("studio.daysAgo", { count: diffDays });
+}
+
+/** Çöpteki klasör satırının ikinci satırı: "2 klasör · 5 ifade · Bugün" */
+export function formatFolderTrashMeta(item: FolderTrashItem): string {
+  return t("studio.folderTrashMeta", {
+    folders: item.folder_count,
+    phrases: item.phrase_count,
+    when: formatRelativeDate(item.deleted_at),
+  });
 }
 
 /** Sürüm zamanı: göreli gün ve yerel saat (aynı gün birden çok sürüm ayırt edilsin). */

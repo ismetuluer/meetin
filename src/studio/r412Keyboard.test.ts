@@ -131,11 +131,13 @@ describe("klavye bağlantıları (R4.12)", () => {
     expect(sidebarSource).toContain("tabIndex={-1}");
   });
 
-  it("klasör silme anlık görüntüyü saklar, geri almada restore_deleted_folders çağrılır", () => {
+  it("klasör silme anlık görüntüyü saklar, geri almada restore_folder_from_trash çağrılır", () => {
     expect(viewSource).toContain('invoke<FolderDeleteSnapshot>("delete_folder", { id })');
-    expect(viewSource).toContain('invoke("restore_deleted_folders", { snapshot })');
+    expect(viewSource).toContain(
+      'invoke("restore_folder_from_trash", { trashId: snapshot.trash_id })',
+    );
     expect(viewSource).toMatch(
-      /setUndoAction\(\{\s*text,\s*run: async \(\) => \{\s*await invoke\("restore_deleted_folders"/,
+      /setUndoAction\(\{\s*text,\s*run: async \(\) => \{\s*await invoke\("restore_folder_from_trash"/,
     );
     expect(viewSource).toContain('t("studio.folderDeletedTrash", { count })');
   });

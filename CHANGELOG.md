@@ -10,7 +10,7 @@
 - "Çöp kutusunu boşalt" basılı tutularak onaylanır; erken bırakınca iptal olur.
 
 ### Değişti
-- Klasör silinince alt klasörleri de silinir; yalnız bu klasörlerde olan ifadeler çöpe gider, başka bir klasörde de olan ifade yerinde kalır. Geri alınabilir.
+- Silinen klasör, alt klasörleri ve yalnız bu klasörlerde olan ifadeleriyle çöp kutusuna gider; başka bir klasörde de olan ifade yerinde kalır. Çöp kutusundan "Geri yükle" ile klasör ağacı, renkleri, kısaltması ve ifadeleriyle aynı yerine döner. Çöpü boşaltınca ya da 30 gün sonra kalıcı silinir.
 - Sağ tıktaki Taşı/Kopyala listeleri ve formdaki klasör seçici klasörleri iç içe (girintili) gösterir.
 - Pencere boyutu değişirken sütunlar artık gecikmeden izler.
 - Yapıştırırken Ctrl+V, hedef program metni alana kadar basılı tutulur (en çok 0,4 sn). Donmuş bir program varken "v" yazılması sorununa yönelik.

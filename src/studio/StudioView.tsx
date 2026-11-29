@@ -245,6 +245,7 @@ export function StudioView() {
     phrases,
     folders,
     clipboardItems,
+    folderTrash,
     stats,
     status,
     setAbbrSuggestMode,
@@ -605,7 +606,7 @@ export function StudioView() {
       setUndoAction({
         text,
         run: async () => {
-          await invoke("restore_deleted_folders", { snapshot });
+          await invoke("restore_folder_from_trash", { trashId: snapshot.trash_id });
           await loadAll();
           setNotice(t("studio.folderRestored"));
         },
@@ -1036,7 +1037,7 @@ export function StudioView() {
             setView={selectView}
             folders={folders}
             activePhrases={activePhrases}
-            trashCount={trashPhrases.length}
+            trashCount={trashPhrases.length + folderTrash.length}
             clipboardCount={clipboardItems.length}
             stats={stats}
             showFolderInput={showFolderInput}
@@ -1080,7 +1081,7 @@ export function StudioView() {
           <StudioPhraseList
             view={view}
             centerTitle={centerTitle}
-            trashCount={trashPhrases.length}
+            trashCount={trashPhrases.length + folderTrash.length}
             clipboardCount={clipboardItems.length}
             displayedPhrases={displayedPhrases}
             displayedOrder={displayedOrder}
@@ -1110,6 +1111,7 @@ export function StudioView() {
             }
             setContextMenu={setContextMenu}
             handleSoftDelete={handleSoftDelete}
+            folderTrash={folderTrash}
             loadAll={loadAll}
             setError={setError}
             setNotice={setNotice}

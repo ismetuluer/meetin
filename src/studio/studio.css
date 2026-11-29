@@ -1855,3 +1855,9 @@ html.has-mica-backdrop .fluent-detail-col {
   flex-direction: column;
   gap: 2px;
 }
+
+/* Çöp kutusundaki klasör satırı */
+.trash-folder-icon {
+  display: inline-flex;
+  color: var(--metin-ikincil);
+}
