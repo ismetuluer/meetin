@@ -166,6 +166,16 @@ pub fn import_csv(
         existing_by_norm.insert(norm.clone(), p.id);
         used_norms.insert(norm);
     }
+    // Klasör kısaltmaları da aynı ad alanında (R4.12): yeniden adlandırma bunlardan kaçınır,
+    // çakışan ifade atlanır (klasörün üzerine yazılamaz), içe aktarmanın tamamı kesilmez.
+    let mut folder_norms: HashSet<String> = HashSet::new();
+    for f in storage.list_folders()? {
+        if let Some(a) = f.abbr.as_deref() {
+            let norm = normalize_abbr(a, fold_dotted_i);
+            used_norms.insert(norm.clone());
+            folder_norms.insert(norm);
+        }
+    }
 
     let mut summary = CsvImportSummary {
         total_valid: 0,
@@ -212,6 +222,11 @@ pub fn import_csv(
             .unwrap_or_default();
 
         let norm = normalize_abbr(abbr, fold_dotted_i);
+        if folder_norms.contains(&norm) {
+            summary.conflicts.push(abbr.to_string());
+            summary.skipped += 1;
+            continue;
+        }
         let conflict_id = existing_by_norm.get(&norm).copied();
 
         if let Some(existing_id) = conflict_id {
@@ -321,6 +336,45 @@ mod tests {
         assert_eq!(prev_1254.detected_delimiter, ";");
         assert_eq!(prev_1254.sample_rows[0][0], "ŞĞÜ");
         assert_eq!(prev_1254.sample_rows[0][1], "İstanbul'da güneşli günler");
+    }
+
+    #[test]
+    fn klasor_kisaltmasiyla_cakisan_satir_atlanir_icerik_aktarimi_kesilmez() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("test.db")).unwrap();
+        let f = storage.create_folder("A", None, None).unwrap();
+        storage.set_folder_abbr(f.id, Some("klsr")).unwrap();
+        let csv_data = b"Kisaltma,Metin
+KLSR,bir
+baska,iki
+";
+        let mapping = CsvColumnMapping {
+            abbr_col: 0,
+            content_col: 1,
+            description_col: None,
+            folder_col: None,
+            tags_col: None,
+            has_header: true,
+        };
+        for strategy in [
+            ConflictStrategy::Skip,
+            ConflictStrategy::Overwrite,
+            ConflictStrategy::SuggestNew,
+        ] {
+            let r = import_csv(&storage, csv_data, &mapping, strategy, false, true).unwrap();
+            assert_eq!(r.skipped, 1);
+        }
+        let r = import_csv(
+            &storage,
+            csv_data,
+            &mapping,
+            ConflictStrategy::Overwrite,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!((r.imported, r.skipped), (1, 1));
+        assert_eq!(storage.list_phrases(false).unwrap().len(), 1);
     }
 
     #[test]

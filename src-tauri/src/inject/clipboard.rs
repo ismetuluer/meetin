@@ -65,7 +65,8 @@ mod win_clip {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
     use super::super::clipformats::{
-        classify, is_essential_text, FormatKind, PasteHold, RenderWait, CF_ENHMETAFILE, MAX_BACKUP_BYTES,
+        classify, is_essential_text, FormatKind, PasteHold, RenderWait, CF_ENHMETAFILE,
+        MAX_BACKUP_BYTES,
     };
     use std::sync::{mpsc, Condvar, Mutex, OnceLock};
     use std::time::Instant;

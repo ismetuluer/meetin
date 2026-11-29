@@ -163,7 +163,7 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Ajan:** Opus (çoklu monitör fiziği, Rust konumlandırma) · Sonnet (roket SVG + CSS animasyonu, Opus denetimi). **Test:** Oto: monitör birleşimi, zemin ve geçiş fiziği · Elle: iki monitörde (%100/%150) yavaş ve hızlı fırlatma.
 - **Yapılan:** Rust `get_mascot_monitor_bounds` yerine `get_mascot_monitor_layout`: bütün monitörlerin fiziksel dikdörtgeni ve ölçeği + pencerenin mantıksal boyutu. `throwPhysics.ts`: `stepThrowPhysicsMulti` (pencere merkezinin bulunduğu monitör; kenarın ötesinde pencereyi tamamen alan bitişik monitör varsa kenar duvar değil), monitör başına pencere boyutu (DPI), boşluktaki pencere en yakın monitöre; `predictCrossesMonitor` aynı fiziği önceden çalıştırıp roketi seçer. `rocket` animasyonu (roket gövdesi yün ile baş arasında, alev arkada, uçuş yönüne döner) ve Web Audio "fışş" sesi. Monitör düzeni alınamazsa atış yapılmaz, neden günlüğe yazılır. **Ajan:** Opus (roket çizimi dahil, Saul tercihi). Geçiş sürerken kenar kapanmaz, pencere iki monitörün ortak aralığında tutulur (geri sıçrama yok). **Test:** Oto: çoklu monitör fiziği (9; her adımda sıçrama olmadığı dahil), animasyon bayrakları, roket çizimi (3) · tarayıcıda roketin durağan çizimi 9 açıda, 150 ve 70 px'te (alev titremesi azaltılmış hareket açık olduğu için görülmedi). Elle (Saul): gerçek uygulamada ve iki monitörde deneme bekliyor.
 
-### [x] R3.0g · Mikro animasyonlar ("UI Moments" tarzı) — Saul isteği
+### [~] R3.0g · Mikro animasyonlar ("UI Moments" tarzı) — Saul isteği
 
 - **Hedef:** `gif/` klasöründeki 72 örneğin tarzında (sade, tek renk, yaylı) küçük etkileşim animasyonları. Kod kopyalanmaz, ortak yay altyapısı (R3.0) ve §11.4 renk rolleriyle yeniden yazılır. Hangisinin nerede kullanılacağı Saul ile birlikte seçilir; seçilenler bu maddeye alt adım olarak eklenir.
 - **Ajan:** Sonnet (bileşen başına ayrı görev, sırayla) · Opus denetim.
@@ -376,7 +376,7 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 
 ---
 
-### [x] R4.12 · Klavye ile silme/geri alma, F2, klasör kısaltması — v1.5.25
+### [~] R4.12 · Klavye ile silme/geri alma, F2, klasör kısaltması — v1.5.25
 
 - **İstek (Saul, 2026-11-29):** Klasör ya da ifade Delete tuşuyla silinir, Ctrl+Z ile geri alınır. Klasör adı F2 ile değiştirilir. Klasöre kısaltma atanır; yazınca klasördeki ifadelerin hepsi yazılır. Yayın ve elle deneme kalan işler bitince toplu yapılacak.
 - **Kararlar (Saul):** Silmede onay sorulmaz, Geri al yeter. Klasör silinince alt klasörleri de silinir ve ifadeleri çöpe gider (v1.5.23'teki "alt klasörler bir üste çıkar" kaldırılır). Silinen ağacın dışında başka bir klasörde de olan ifade çöpe gitmez, yalnız bağı kopar. Klasör kısaltmasının biçimi (ayraç, alt klasörler dahil mi) Ayarlar'dan seçilir.
@@ -385,10 +385,11 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - Opus (Rust): `delete_folder` alt ağacı tek işlemde siler, ağaç dışında bağı olmayan ifadeleri çöpe atar, `FolderDeleteSnapshot` döner (yalnız bellekte); `restore_deleted_folders` aynı kimliklerle geri getirir (ikinci kez geri alma hata verir, hiçbir şey değişmez; arada kalıcı silinen ifade atlanır). Şema v3: `folders.abbr`. Kısaltma çakışması ifade ve klasörler arasında iki yönlü (tr-TR normalleştirme). Klasör girişi eşleyicide `-klasör_id` kimliğiyle; kullanım sayacına yazılmaz; program kuralı yok, harf korunur; biçimli ifade varsa diğerleri HTML'e çevrilip birleşir. Klasör taşıma/silme/geri alma/kısaltma/ayar değişince eşleyici yenilenir.
   - Sonnet (arayüz): `keyboardTargets.ts` (hangi bölgede odak olduğu), Delete/F2/Ctrl+Z tek pencere dinleyicisi (yazı alanında, açık pencerede çalışmaz), klasör satırında kısaltma rozeti ve satır içi kutu, Ayarlar > Genel'de ayraç ve alt klasör seçimi. Opus denetimi: klasör silmede kaydedilmemiş değişiklik sorusu eklendi (açık ifade çöpe gidebilir).
   - Ctrl+Z yalnız Geri al bildirimi görünürken çalışır. Liste odaktayken seçim yoksa Delete açık ifadeyi siler.
+  - İçe aktarmada (CSV, AHK/JSON) klasör kısaltmasıyla çakışan satır her stratejide atlanır ve sayılır; içe aktarmanın tamamı kesilmez (Rust testi var). Yedekten geri yükleme şema geçişlerini yeniden çalıştırır (v2 yedek v3 olur).
   - **Bilinen:** Klasör kısaltması .mee/JSON dışa aktarmada klasör kaydında yazılır ama içe aktarmada kurulmaz. Birden çok ifadede `{imleç}` varsa davranış genişletme motorunun ilk/son kuralına bağlı, denenmedi.
   - **Test:** Oto: Rust 4 yeni (ağaç silme + geri alma, önceden çöpteki ifade, kısaltma ad alanı, içerik birleştirme/ayar), r412Keyboard (17). **Uygulamada denenmedi.**
 
-### [x] R4.13 · Kalan işler (Saul seçimi, 2026-11-29) — v1.5.25
+### [~] R4.13 · Kalan işler (Saul seçimi, 2026-11-29) — v1.5.25
 
 - [x] Sağ tık Taşı/Kopyala alt menüleri ve formdaki klasör seçici ağaç (girintili) gösterir. `folderOptionsInTreeOrder`; toplu ekleme penceresindeki ad tamamlama listesi düz kaldı (girinti ad tamamlamayı bozar).
 - [x] Pencere boyutu değişirken sütunlar gecikmeden izler. Geçiş yalnız form/kenar çubuğu daraltma ve çift tık sıfırlamada (`is-animating-cols`). Bilinen: pencere 960 px eşiğini geçince kenar çubuğu kendiliğinden daralırken bir kez kayar.

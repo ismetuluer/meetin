@@ -486,6 +486,16 @@ pub fn import_items(
         existing_by_norm.insert(norm.clone(), p.id);
         used_norms.insert(norm);
     }
+    // Klasör kısaltmaları da aynı ad alanında (R4.12): yeniden adlandırma bunlardan kaçınır,
+    // çakışan ifade atlanır (klasörün üzerine yazılamaz), içe aktarmanın tamamı kesilmez.
+    let mut folder_norms: HashSet<String> = HashSet::new();
+    for f in storage.list_folders()? {
+        if let Some(a) = f.abbr.as_deref() {
+            let norm = normalize_abbr(a, fold_dotted_i);
+            used_norms.insert(norm.clone());
+            folder_norms.insert(norm);
+        }
+    }
 
     let mut summary = CsvImportSummary {
         total_valid: 0,
@@ -512,6 +522,11 @@ pub fn import_items(
             None => None,
         };
         let norm = normalize_abbr(abbr, fold_dotted_i);
+        if folder_norms.contains(&norm) {
+            summary.conflicts.push(abbr.to_string());
+            summary.skipped += 1;
+            continue;
+        }
         if let Some(existing_id) = existing_by_norm.get(&norm).copied() {
             summary.conflicts.push(abbr.to_string());
             match strategy {

@@ -138,7 +138,10 @@ mod tests {
     fn yapistirma_tuslari_hedef_okuyunca_birakilir() {
         let h = PasteHold::default();
         let ms = Duration::from_millis;
-        assert!(!h.release_now(ms(10), true), "en az süre dolmadan bırakılmaz");
+        assert!(
+            !h.release_now(ms(10), true),
+            "en az süre dolmadan bırakılmaz"
+        );
         assert!(h.release_now(ms(30), true));
         assert!(!h.release_now(ms(200), false), "hedef okumadıysa beklenir");
         assert!(h.release_now(ms(400), false), "üst sınırda bırakılır");
