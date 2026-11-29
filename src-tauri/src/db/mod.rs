@@ -242,6 +242,15 @@ pub struct FolderTrashItem {
     pub phrase_count: usize,
 }
 
+/// Klasör rengi: hazır renk (`c1`…`c16`, temaya göre ayarlanır) ya da kullanıcının
+/// oluşturduğu `#rrggbb` (R4.14).
+pub fn is_valid_folder_color(c: &str) -> bool {
+    if let Some(n) = c.strip_prefix('c') {
+        return n.parse::<u8>().is_ok_and(|n| (1..=16).contains(&n)) && !n.starts_with('0');
+    }
+    c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|ch| ch.is_ascii_hexdigit())
+}
+
 const FOLDER_COLS: &str = "id, parent_id, name, color, sort_order, abbr";
 
 fn folder_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FolderRecord> {
@@ -1334,6 +1343,9 @@ impl Storage {
         if trimmed.is_empty() {
             return Err(DbError::InvalidInput("Klasör adı boş olamaz".to_string()));
         }
+        if let Some(c) = color.filter(|c| !is_valid_folder_color(c)) {
+            return Err(DbError::InvalidInput(format!("Geçersiz klasör rengi: {c}")));
+        }
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
         let next_order: i64 = tx.query_row(
@@ -1709,7 +1721,13 @@ impl Storage {
             None => cur_name,
         };
         let next_color: Option<String> = match color {
-            Some(Some(c)) if !c.trim().is_empty() => Some(c.trim().to_string()),
+            Some(Some(c)) if !c.trim().is_empty() => {
+                let c = c.trim();
+                if !is_valid_folder_color(c) {
+                    return Err(DbError::InvalidInput(format!("Geçersiz klasör rengi: {c}")));
+                }
+                Some(c.to_string())
+            }
             Some(_) => None,
             None => cur_color,
         };
@@ -2719,6 +2737,30 @@ mod tests {
         storage.record_usage(p.id, None).unwrap();
         let days = storage.get_usage_series(UsageRange::Day).unwrap();
         assert_eq!(days.last().unwrap().count, 2);
+    }
+
+    #[test]
+    fn klasor_rengi_hazir_ya_da_ozel_hex() {
+        for ok in ["c1", "c8", "c16", "#1a2B3c"] {
+            assert!(is_valid_folder_color(ok), "{ok}");
+        }
+        for bad in ["c0", "c17", "c01", "#12345", "#12345g", "red", "url(x)"] {
+            assert!(!is_valid_folder_color(bad), "{bad}");
+        }
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let f = storage.create_folder("A", None, None).unwrap();
+        assert_eq!(
+            storage
+                .update_folder(f.id, None, Some(Some("#ff8800")))
+                .unwrap()
+                .color
+                .as_deref(),
+            Some("#ff8800")
+        );
+        assert!(storage
+            .update_folder(f.id, None, Some(Some("javascript")))
+            .is_err());
     }
 
     #[test]

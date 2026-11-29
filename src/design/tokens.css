@@ -95,6 +95,14 @@
   --folder-c-6: #d6336c;
   --folder-c-7: #dc2626;
   --folder-c-8: #525b6b;
+  --folder-c-9: #0891b2;
+  --folder-c-10: #4f46e5;
+  --folder-c-11: #c026d3;
+  --folder-c-12: #65a30d;
+  --folder-c-13: #ca8a04;
+  --folder-c-14: #92400e;
+  --folder-c-15: #e4572e;
+  --folder-c-16: #1f2937;
 
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: var(--font-size-base);
@@ -125,6 +133,8 @@
 
     --ada-zemin: rgba(28, 28, 34, 0.92);
     --ada-metin: #f2f1f7;
+
+    /* Klasör renk paleti, koyu zeminde okunur tonlar */
   }
 }
 
@@ -312,6 +322,64 @@ select {
   background: var(--yuzey-2);
 }
 
+/* Klasör renkleri temaya göre: elle seçilen tema (data-theme) sistemi geçersiz kılar (R4.14) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --folder-c-1: #4cb3ff;
+    --folder-c-2: #a78bfa;
+    --folder-c-3: #2dd4bf;
+    --folder-c-4: #3fc98a;
+    --folder-c-5: #f59e0b;
+    --folder-c-6: #f472b6;
+    --folder-c-7: #f87171;
+    --folder-c-8: #9ca3af;
+    --folder-c-9: #22d3ee;
+    --folder-c-10: #818cf8;
+    --folder-c-11: #e879f9;
+    --folder-c-12: #a3e635;
+    --folder-c-13: #facc15;
+    --folder-c-14: #d08a5c;
+    --folder-c-15: #fb7c5c;
+    --folder-c-16: #c9ccd3;
+  }
+}
+:root[data-theme="dark"] {
+  --folder-c-1: #4cb3ff;
+  --folder-c-2: #a78bfa;
+  --folder-c-3: #2dd4bf;
+  --folder-c-4: #3fc98a;
+  --folder-c-5: #f59e0b;
+  --folder-c-6: #f472b6;
+  --folder-c-7: #f87171;
+  --folder-c-8: #9ca3af;
+  --folder-c-9: #22d3ee;
+  --folder-c-10: #818cf8;
+  --folder-c-11: #e879f9;
+  --folder-c-12: #a3e635;
+  --folder-c-13: #facc15;
+  --folder-c-14: #d08a5c;
+  --folder-c-15: #fb7c5c;
+  --folder-c-16: #c9ccd3;
+}
+:root[data-theme="light"] {
+  --folder-c-1: #0078d4;
+  --folder-c-2: #7c4dff;
+  --folder-c-3: #0e9488;
+  --folder-c-4: #1e8e5a;
+  --folder-c-5: #d97706;
+  --folder-c-6: #d6336c;
+  --folder-c-7: #dc2626;
+  --folder-c-8: #525b6b;
+  --folder-c-9: #0891b2;
+  --folder-c-10: #4f46e5;
+  --folder-c-11: #c026d3;
+  --folder-c-12: #65a30d;
+  --folder-c-13: #ca8a04;
+  --folder-c-14: #92400e;
+  --folder-c-15: #e4572e;
+  --folder-c-16: #1f2937;
+}
+
 .folder-tint-c1 { color: var(--folder-c-1); }
 .folder-tint-c2 { color: var(--folder-c-2); }
 .folder-tint-c3 { color: var(--folder-c-3); }
@@ -320,6 +388,15 @@ select {
 .folder-tint-c6 { color: var(--folder-c-6); }
 .folder-tint-c7 { color: var(--folder-c-7); }
 .folder-tint-c8 { color: var(--folder-c-8); }
+.folder-tint-c9 { color: var(--folder-c-9); }
+.folder-tint-c10 { color: var(--folder-c-10); }
+.folder-tint-c11 { color: var(--folder-c-11); }
+.folder-tint-c12 { color: var(--folder-c-12); }
+.folder-tint-c13 { color: var(--folder-c-13); }
+.folder-tint-c14 { color: var(--folder-c-14); }
+.folder-tint-c15 { color: var(--folder-c-15); }
+.folder-tint-c16 { color: var(--folder-c-16); }
+.folder-tint-custom { color: var(--folder-custom); }
 
 .folder-dot-c1 { background: var(--folder-c-1); }
 .folder-dot-c2 { background: var(--folder-c-2); }
@@ -329,6 +406,15 @@ select {
 .folder-dot-c6 { background: var(--folder-c-6); }
 .folder-dot-c7 { background: var(--folder-c-7); }
 .folder-dot-c8 { background: var(--folder-c-8); }
+.folder-dot-c9 { background: var(--folder-c-9); }
+.folder-dot-c10 { background: var(--folder-c-10); }
+.folder-dot-c11 { background: var(--folder-c-11); }
+.folder-dot-c12 { background: var(--folder-c-12); }
+.folder-dot-c13 { background: var(--folder-c-13); }
+.folder-dot-c14 { background: var(--folder-c-14); }
+.folder-dot-c15 { background: var(--folder-c-15); }
+.folder-dot-c16 { background: var(--folder-c-16); }
+.folder-dot-custom { background: var(--folder-custom); }
 
 /* İmza (R4.5): kısaltma her yerde klavye tuşu görünümünde (liste, ada, palet, ayarlar).
  * Kısayol tuşlarıyla (kbd.css) aynı aile; seçili satırda da nötr kalır. */

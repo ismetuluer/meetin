@@ -9,6 +9,7 @@ import {
 } from "./folderTree";
 import {
   extractDraggedIds,
+  folderColorStyle,
   type ContextMenuState,
   type SidebarView,
 } from "./studioHelpers";
@@ -231,7 +232,7 @@ export function StudioSidebar({
     const count = counts.get(folder.id) ?? 0;
     const isActive = view.kind === "folder" && view.folderId === folder.id;
     const isDropTarget = dropFolderId === folder.id;
-    const colorClass = folder.color ? `folder-tint-${folder.color}` : "";
+    const folderTint = folderColorStyle(folder.color);
     return (
       <div key={folder.id} className="folder-node">
         <div
@@ -397,7 +398,8 @@ export function StudioSidebar({
                     height="15"
                     viewBox="0 0 16 16"
                     fill="none"
-                    className={colorClass}
+                    className={folderTint.className}
+                    style={folderTint.style}
                   >
                     <path
                       d="M2 4.5C2 3.7 2.7 3 3.5 3H6.4L7.7 4.5H12.5C13.3 4.5 14 5.2 14 6V11.5C14 12.3 13.3 13 12.5 13H3.5C2.7 13 2 12.3 2 11.5V4.5Z"

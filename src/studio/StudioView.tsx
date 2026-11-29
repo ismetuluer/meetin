@@ -38,6 +38,7 @@ import {
   NARROW_SIDEBAR_PX,
   NOTICE_MS,
   UNDO_NOTICE_MS,
+  rememberCustomColor,
   saveUiPrefs,
   viewTitle,
   type ContextMenuState,
@@ -110,6 +111,10 @@ export function StudioView() {
     };
   }, []);
   const initialPrefs = useMemo(() => loadUiPrefs(), []);
+  /** Kullanıcının oluşturduğu klasör renkleri (en yenisi başta) */
+  const [customColors, setCustomColors] = useState<string[]>(
+    () => initialPrefs.customFolderColors ?? [],
+  );
   const [pageMode, setPageMode] = useState<PageMode>("studio");
   const [settingsInitialSection, setSettingsInitialSection] = useState<
     "general" | "update"
@@ -279,6 +284,7 @@ export function StudioView() {
       listWidth,
       editorCollapsed,
       expandedFolders: [...expandedFolders],
+      customFolderColors: customColors,
     });
   }, [
     sidebarCollapsed,
@@ -289,6 +295,7 @@ export function StudioView() {
     listWidth,
     editorCollapsed,
     expandedFolders,
+    customColors,
   ]);
 
   useEffect(() => {
@@ -1251,6 +1258,8 @@ export function StudioView() {
           handleBulkDelete={handleBulkDelete}
           handleBulkCaseMode={handleBulkCaseMode}
           handleUpdateFolder={handleUpdateFolder}
+          customColors={customColors}
+          rememberCustomColor={(hex) => setCustomColors((prev) => rememberCustomColor(prev, hex))}
           handleDeleteFolder={handleDeleteFolder}
           setRenamingFolderId={setRenamingFolderId}
           setRenameFolderDraft={setRenameFolderDraft}

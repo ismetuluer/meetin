@@ -4,7 +4,7 @@ import { ShortcutField } from "../design/Kbd";
 import { folderOptionsInTreeOrder } from "./folderTree";
 import { useShake } from "./useShake";
 import { captureShortcutCombo } from "./shortcutCapture";
-import { CASE_MODE_SYMBOLS, type EditorDraft } from "./studioHelpers";
+import { CASE_MODE_SYMBOLS, folderColorStyle, type EditorDraft } from "./studioHelpers";
 import type { FolderRecord } from "./types";
 
 interface StudioEditorFieldsProps {
@@ -177,10 +177,14 @@ export function StudioEditorFields({
               {draft.folder_ids.map((fid) => {
                 const fObj = folders.find((f) => f.id === fid);
                 const fname = fObj?.name ?? `#${fid}`;
+                const dot = folderColorStyle(fObj?.color, "dot");
                 return (
                   <span key={fid} className="tag-pill">
-                    {fObj?.color && (
-                      <span className={`folder-color-dot folder-dot-${fObj.color}`} />
+                    {dot.className && (
+                      <span
+                        className={`folder-color-dot ${dot.className}`}
+                        style={dot.style}
+                      />
                     )}
                     {fname}
                     <button

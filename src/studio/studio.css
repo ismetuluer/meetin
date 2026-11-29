@@ -1801,9 +1801,58 @@ html.has-mica-backdrop .fluent-detail-col {
 .dropdown-menu .folder-color-swatch.folder-tint-c6 { color: var(--folder-c-6); }
 .dropdown-menu .folder-color-swatch.folder-tint-c7 { color: var(--folder-c-7); }
 .dropdown-menu .folder-color-swatch.folder-tint-c8 { color: var(--folder-c-8); }
+.dropdown-menu .folder-color-swatch.folder-tint-c9 { color: var(--folder-c-9); }
+.dropdown-menu .folder-color-swatch.folder-tint-c10 { color: var(--folder-c-10); }
+.dropdown-menu .folder-color-swatch.folder-tint-c11 { color: var(--folder-c-11); }
+.dropdown-menu .folder-color-swatch.folder-tint-c12 { color: var(--folder-c-12); }
+.dropdown-menu .folder-color-swatch.folder-tint-c13 { color: var(--folder-c-13); }
+.dropdown-menu .folder-color-swatch.folder-tint-c14 { color: var(--folder-c-14); }
+.dropdown-menu .folder-color-swatch.folder-tint-c15 { color: var(--folder-c-15); }
+.dropdown-menu .folder-color-swatch.folder-tint-c16 { color: var(--folder-c-16); }
+.dropdown-menu .folder-color-swatch.folder-tint-custom { color: var(--folder-custom); }
 
 .folder-color-swatch.is-active {
   box-shadow: 0 0 0 2px var(--yuzey), 0 0 0 3.5px var(--metin);
+}
+
+/* Renksiz kutu (damalı), "+" yeni renk kutusu ve gizli yerel renk seçici */
+.dropdown-menu .folder-color-swatch.folder-color-none {
+  color: var(--cizgi);
+  background: conic-gradient(var(--cizgi) 25%, var(--yuzey) 0 50%, var(--cizgi) 0 75%, var(--yuzey) 0) 0 0 / 8px 8px;
+  border: 1px solid var(--cizgi);
+}
+
+.dropdown-menu .folder-color-swatch.folder-color-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--metin-ikincil);
+  background: transparent;
+  border: 1px dashed var(--metin-ikincil);
+}
+
+.dropdown-menu .folder-color-swatch.folder-color-add:hover {
+  color: var(--vurgu);
+  border-color: var(--vurgu);
+}
+
+.folder-color-swatch:focus-visible {
+  outline: 2px solid var(--vurgu);
+  outline-offset: 2px;
+}
+
+.folder-color-add-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.folder-color-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .folder-color-dot {

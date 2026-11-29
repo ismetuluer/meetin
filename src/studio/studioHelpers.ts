@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { t } from "../i18n";
 import {
   LIST_MAX_PX,
@@ -57,7 +58,90 @@ export const EMPTY_DRAFT: EditorDraft = {
   tags: [],
 };
 
-export const FOLDER_COLORS = ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"] as const;
+/** Hazır klasör renkleri; adlar i18n `folderColor.*`, tonlar tokens.css `--folder-c-N` (açık + koyu). */
+export const FOLDER_COLORS = [
+  "c1",
+  "c2",
+  "c3",
+  "c4",
+  "c5",
+  "c6",
+  "c7",
+  "c8",
+  "c9",
+  "c10",
+  "c11",
+  "c12",
+  "c13",
+  "c14",
+  "c15",
+  "c16",
+] as const;
+
+/** Kullanıcının kendi oluşturduğu renklerden kaç tanesi hatırlanır */
+export const MAX_CUSTOM_FOLDER_COLORS = 8;
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** Arka uç da yalnız `#rrggbb` kabul eder; küçük harfe çevrilmiş biçimi döndürür. */
+export function normalizeHexColor(value: unknown): string | null {
+  return typeof value === "string" && HEX_COLOR.test(value) ? value.toLowerCase() : null;
+}
+
+export function isPresetFolderColor(value: unknown): value is (typeof FOLDER_COLORS)[number] {
+  return typeof value === "string" && (FOLDER_COLORS as readonly string[]).includes(value);
+}
+
+/**
+ * Klasör rengini çizim özelliklerine çevirir: hazır renk sınıf, `#rrggbb` satır içi değişken
+ * (kullanıcı verisi; tasarım rengi değil), geçersiz ya da boş hiçbiri. `kind` sınıf ailesini seçer.
+ */
+export function folderColorStyle(
+  color: string | null | undefined,
+  kind: "tint" | "dot" = "tint",
+): { className?: string; style?: CSSProperties } {
+  if (isPresetFolderColor(color)) return { className: `folder-${kind}-${color}` };
+  const hex = normalizeHexColor(color);
+  if (hex) return { className: `folder-${kind}-custom`, style: { "--folder-custom": hex } as CSSProperties };
+  return {};
+}
+
+/** Kayıttan okunan özel renk listesini doğrular: geçerli, küçük harf, tekrarsız, en çok 8. */
+export function sanitizeCustomColors(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const v of value) {
+    const hex = normalizeHexColor(v);
+    if (hex && !out.includes(hex)) out.push(hex);
+  }
+  return out.slice(0, MAX_CUSTOM_FOLDER_COLORS);
+}
+
+/** Yeni seçilen rengi listenin başına alır (tekrarsız, en çok 8). */
+export function rememberCustomColor(list: string[], color: string): string[] {
+  const hex = normalizeHexColor(color);
+  if (!hex) return list;
+  return [hex, ...list.filter((c) => c !== hex)].slice(0, MAX_CUSTOM_FOLDER_COLORS);
+}
+
+/** Menüde gösterilecek özel renkler: hatırlananlar (yeniden eskiye) + klasörlerde kullanılanlar. */
+export function customColorSwatches(remembered: string[], folders: FolderRecord[]): string[] {
+  const out = [...sanitizeCustomColors(remembered)];
+  for (const f of folders) {
+    const hex = normalizeHexColor(f.color);
+    if (hex && !out.includes(hex)) out.push(hex);
+  }
+  return out;
+}
+
+/** Renk seçicinin açılış değeri: klasörün özel rengi, yoksa son özel renk, yoksa orta gri. */
+export function pickerSeedColor(current: string | null | undefined, swatches: string[]): string {
+  return normalizeHexColor(current) ?? swatches[0] ?? hexFromRgb(128, 128, 128);
+}
+
+export function hexFromRgb(r: number, g: number, b: number): string {
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+}
 
 /** İşlem bildiriminin ekranda kalma süresi (R3.2) */
 export const NOTICE_MS = 2600;
@@ -121,6 +205,8 @@ export interface UiPrefs {
   editorCollapsed?: boolean;
   /** Açık klasörler (R4.11) */
   expandedFolders?: number[];
+  /** Kullanıcının oluşturduğu klasör renkleri, en yenisi başta */
+  customFolderColors?: string[];
 }
 
 /** Kayıttan okunan açık klasör listesini doğrular: yalnız pozitif tam sayılar. */
@@ -141,6 +227,7 @@ export function loadUiPrefs(): UiPrefs {
       listWidth: sanitizeWidth(prefs.listWidth, LIST_MIN_PX, LIST_MAX_PX),
       editorCollapsed: prefs.editorCollapsed === true,
       expandedFolders: sanitizeExpandedFolders(prefs.expandedFolders),
+      customFolderColors: sanitizeCustomColors(prefs.customFolderColors),
     };
   } catch {
     return {};

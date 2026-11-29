@@ -20,6 +20,7 @@ describe("küçük istekler (R4.7)", () => {
     const rule = studioCss.slice(studioCss.indexOf(".dropdown-menu .folder-color-swatch,"));
     expect(rule.slice(0, rule.indexOf("}"))).toContain("background: currentColor");
     expect(contextMenuSource).toContain("folder-color-swatch folder-tint-${c}");
+    expect(contextMenuSource).not.toContain('className="btn btn-xs"');
     // Menü kuralı yazı rengini de ezdiği için her ton menü içinde yeniden verilir
     for (const c of FOLDER_COLORS) {
       const n = c.slice(1);
@@ -28,6 +29,7 @@ describe("küçük istekler (R4.7)", () => {
       );
     }
     expect(contextMenuSource).toContain("aria-label={t(`folderColor.${c}`)}");
+    expect(FOLDER_COLORS).toHaveLength(16);
     for (const dict of [tr, en] as Record<string, string>[]) {
       for (const c of FOLDER_COLORS) {
         expect(dict[`folderColor.${c}`], c).toBeTruthy();

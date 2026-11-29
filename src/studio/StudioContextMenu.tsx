@@ -1,4 +1,4 @@
-import type { CSSProperties, Dispatch, SetStateAction } from "react";
+import { useEffect, useRef, type CSSProperties, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import type { ExportRequest } from "./ExportDialog";
@@ -6,13 +6,110 @@ import { descendantFolderIds, folderOptionsInTreeOrder, phraseInFolders } from "
 import {
   CASE_MODE_SYMBOLS,
   exportFileBase,
+  customColorSwatches,
   FOLDER_COLORS,
+  folderColorStyle,
+  normalizeHexColor,
+  pickerSeedColor,
   type ContextMenuState,
   type SidebarView,
 } from "./studioHelpers";
 import type { CaseMode, FolderRecord, PhraseRecord } from "./types";
 
 const CASE_MODES = Object.keys(CASE_MODE_SYMBOLS) as CaseMode[];
+
+interface FolderColorPaletteProps {
+  folder: FolderRecord;
+  /** Özel renk örnekleri (hatırlananlar + klasörlerde kullanılanlar) */
+  swatches: string[];
+  /** color: hazır ad, `#rrggbb` ya da boş (renksiz); custom: seçiciden yeni üretildi */
+  onApply: (color: string, custom: boolean) => void;
+}
+
+/** Klasör renk satırı: renksiz kutu, hazır renkler, özel renkler ve yeni renk oluşturan "+" kutusu. */
+function FolderColorPalette({ folder, swatches, onApply }: FolderColorPaletteProps) {
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const onApplyRef = useRef(onApply);
+  useEffect(() => {
+    onApplyRef.current = onApply;
+  }, [onApply]);
+
+  // React'in onChange'i her sürüklemede tetiklenir; renk yalnız seçici kapanıp onaylanınca uygulanır.
+  useEffect(() => {
+    const input = pickerRef.current;
+    if (!input) return;
+    const commit = () => {
+      const hex = normalizeHexColor(input.value);
+      if (hex) onApplyRef.current(hex, true);
+    };
+    input.addEventListener("change", commit);
+    return () => input.removeEventListener("change", commit);
+  }, []);
+
+  const current = normalizeHexColor(folder.color) ?? folder.color;
+  const noColor = t("studio.ctxFolderNoColor");
+  const addColor = t("studio.ctxFolderAddColor");
+
+  return (
+    <div className="folder-color-palette">
+      <button
+        type="button"
+        className={`folder-color-swatch folder-color-none ${!folder.color ? "is-active" : ""}`}
+        title={noColor}
+        aria-label={noColor}
+        aria-pressed={!folder.color}
+        onClick={() => onApply("", false)}
+      />
+      {FOLDER_COLORS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          className={`folder-color-swatch folder-tint-${c} ${current === c ? "is-active" : ""}`}
+          title={t(`folderColor.${c}`)}
+          aria-label={t(`folderColor.${c}`)}
+          aria-pressed={current === c}
+          onClick={() => onApply(c, false)}
+        />
+      ))}
+      {swatches.map((hex) => {
+        const tint = folderColorStyle(hex);
+        return (
+          <button
+            key={hex}
+            type="button"
+            className={`folder-color-swatch ${tint.className} ${current === hex ? "is-active" : ""}`}
+            style={tint.style}
+            title={hex}
+            aria-label={t("studio.ctxFolderCustomColor", { color: hex })}
+            aria-pressed={current === hex}
+            onClick={() => onApply(hex, true)}
+          />
+        );
+      })}
+      <span className="folder-color-add-wrap">
+        <button
+          type="button"
+          className="folder-color-swatch folder-color-add"
+          title={addColor}
+          aria-label={addColor}
+          onClick={() => pickerRef.current?.showPicker()}
+        >
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+        <input
+          ref={pickerRef}
+          type="color"
+          className="folder-color-input"
+          tabIndex={-1}
+          aria-hidden="true"
+          defaultValue={pickerSeedColor(folder.color, swatches)}
+        />
+      </span>
+    </div>
+  );
+}
 
 interface StudioContextMenuProps {
   contextMenu: NonNullable<ContextMenuState>;
@@ -27,6 +124,9 @@ interface StudioContextMenuProps {
   handleBulkDelete: (ids: number[]) => Promise<void>;
   handleBulkCaseMode: (ids: number[], mode: CaseMode) => Promise<void>;
   handleUpdateFolder: (id: number, name: string | null, color: string | null) => Promise<void>;
+  /** Kullanıcının oluşturduğu renkler (en yenisi başta) ve yenisini hatırlatma */
+  customColors: string[];
+  rememberCustomColor: (hex: string) => void;
   handleDeleteFolder: (id: number) => void;
   setRenamingFolderId: Dispatch<SetStateAction<number | null>>;
   setRenameFolderDraft: Dispatch<SetStateAction<string>>;
@@ -52,6 +152,8 @@ export function StudioContextMenu({
   handleBulkDelete,
   handleBulkCaseMode,
   handleUpdateFolder,
+  customColors,
+  rememberCustomColor,
   handleDeleteFolder,
   setRenamingFolderId,
   setRenameFolderDraft,
@@ -230,34 +332,16 @@ export function StudioContextMenu({
       ) : (
         <>
           <div className="case-popover-head">{t("studio.ctxFolderColor")}</div>
-          <div className="folder-color-palette">
-            {FOLDER_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`folder-color-swatch folder-tint-${c} ${contextMenu.folder.color === c ? "is-active" : ""}`}
-                title={t(`folderColor.${c}`)}
-                aria-label={t(`folderColor.${c}`)}
-                aria-pressed={contextMenu.folder.color === c}
-                onClick={() => {
-                  const fid = contextMenu.folder.id;
-                  setContextMenu(null);
-                  void handleUpdateFolder(fid, null, c);
-                }}
-              />
-            ))}
-            <button
-              type="button"
-              className="btn btn-xs"
-              onClick={() => {
-                const fid = contextMenu.folder.id;
-                setContextMenu(null);
-                void handleUpdateFolder(fid, null, "");
-              }}
-            >
-              {t("studio.ctxFolderNoColor")}
-            </button>
-          </div>
+          <FolderColorPalette
+            folder={contextMenu.folder}
+            swatches={customColorSwatches(customColors, folders)}
+            onApply={(color, custom) => {
+              const fid = contextMenu.folder.id;
+              setContextMenu(null);
+              if (custom) rememberCustomColor(color);
+              void handleUpdateFolder(fid, null, color);
+            }}
+          />
           <div className="menu-divider" />
           <button
             type="button"
