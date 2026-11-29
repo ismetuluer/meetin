@@ -413,6 +413,18 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **Aday düzeltme (Opus, doğrulanmadı):** Ctrl+V artık sabit 30 ms değil, hedef program panoyu okumaya başlayana kadar basılı tutulur (en az 30, en çok 400 ms; `PasteHold`, `clipboard.rs` `hold_until_render`). Amaç: sistem yavaşken hedef V'yi işlediğinde Ctrl'nin hâlâ basılı olması. Birim testi var; gerçek etkisi Saul'un askıda pencere (hung2.ps1) denemesiyle ölçülecek. İşe yaramazsa geri alınır.
 - [x] R3.0g seçilen 8 mikro animasyon (yukarıda R3.0g).
 
+### [~] R4.14 · Tanıtım, renkler ve başka bilgisayardaki geri bildirimler — v1.5.26
+
+- [x] İngilizce arayüze kendi örnekleri, `{tarih:uzun}` arayüz diline göre; 16 klasör rengi (temaya göre) + kendi rengi, saydam "renksiz" kutusu.
+- [x] README (TR) ve README.en.md; `docs/screenshots/tr|en/` altında 4 sahne × 2 dil, 6 sn GIF. Ayrı profilde (APPDATA yönlendirmeli geliştirme sürümü) genel örnek veriyle kaydedildi; Ayarlar > Genel'deki veri klasörü yolu bulanıklaştırıldı.
+- [x] Sürükleme/çift tık sonrası seçim balonu artık `Ctrl+C` göndermez (`read_selected_text_passive`, yalnız UIA). Saul'un iş bilgisayarında yayın yazılımında "C" subclip açıyordu ve Win+Shift+S alıntısını panodan siliyordu. Şartname §4.1 [Ö] gerekçesiyle güncellendi. Ctrl+C yedeği yalnız Ctrl+Alt+E ve Shift+F3'te.
+- [x] Pano okunmama (`clipboard.not_rendered`): geliştirme sürümünde Not Defteri'nde aralıklı genişletmelerde 5'te 3 boş kaldı. Ctrl+V öncesi 120 ms (`PASTE_SETTLE`) ile 14'te 0. Hâlâ okunmazsa `PasteNotRead`: Not Defteri dışında tuşla yazılır; Not Defteri'nde tuşla yazma metni karıştırdığı görüldüğü için yazılmaz. Her iki durumda da yanlış "geri al" kaydı tutulmaz.
+- [x] Maskot adası arkasında başlık düğmeleri: pencerede `WS_SYSMENU|MINIMIZEBOX|MAXIMIZEBOX` vardı, DWM akrilik çerçeveyle çiziliyordu. Açılışta ve ada açılırken stil temizlenir; elle karşılaştırıldı.
+- [x] Maskot tutma alanı 96 px halkadan koyun boyutu + 6 px'e indi. Dairesel menüye "Hızlı ifade ekle".
+- [x] Dışa aktarma "Farklı kaydet" (`tauri-plugin-dialog`, yalnız Rust'tan). Kapanış yedeği en çok saatte bir.
+- [ ] **Açık:** Saul'un VCL "Açıklama" penceresinde ikinci genişletmenin üst satıra binmesi. Günlüğünde `clipboard.not_rendered` yok; Ctrl+C/pano yarışı adaydı (yukarıdaki balon düzeltmesiyle kalkıyor). 1.5.26 ile tekrar ederse adım adım tarif istenecek.
+- [ ] **Açık:** Saul'un dairesel menü görüntüsünde zemin beyaz; saydamlık o bilgisayarda mı bozuk, yoksa ekran alıntısı mı, sorulacak.
+
 ## Açık kararlar (Saul)
 
 - ~~A6: fırlatma/çarpma sesleri varsayılan açık kalsın mı?~~ **Karar (Saul, 2026-11-28):** açık kalır.

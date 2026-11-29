@@ -1,5 +1,24 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.26] - 2026-11-29
+
+### Eklendi
+- Maskotun dairesel menüsüne "Hızlı ifade ekle": boş ekleme adasını açar.
+- Klasör renkleri 16'ya çıktı ve açık/koyu temaya göre ayarlanır. "+" kutusuyla kendi renginizi oluşturup seçebilirsiniz; "renksiz" yazısı yerine saydam kutu.
+- İngilizce arayüzde yardım ve örnekler İngilizce (ör. `brb` → be right back); `{tarih:uzun}` arayüz diline göre yazılır (Sunday, 29 November 2026).
+- README yenilendi, İngilizcesi eklendi; gerçek uygulamadan 6 saniyelik tanıtım kayıtları.
+
+### Değişti
+- Dışa aktarma Windows'un "Farklı kaydet" penceresini açar; kaydedilen yer bildirimde tam yoluyla görünür. Önceden dosya sormadan İndirilenler klasörüne gidiyordu.
+- Kapanış yedeği en çok saatte bir alınır. Sık yeniden başlatmada yedekler birikip eski günlerin yedeklerini siliyordu.
+
+### Düzeltildi
+- Fareyle sürükleyince ya da çift tıklayınca Meetin seçili metni okumak için bazı programlara Ctrl+C gönderiyordu. Bu, kendi tek tuş kısayolu olan programlarda (ör. yayın/kurgu yazılımında "C" ile subclip) istenmeyen komut çalıştırıyor, ekran alıntısını (Win+Shift+S) da panodan siliyordu. "+ Ekle" balonu artık yalnız UI Automation ile okur; panoya ve tuşlara dokunmaz.
+- Not Defteri gibi programlarda genişletme bazen boş kalıyordu: hedef, Ctrl+V'yi pano değişikliğini fark etmeden alıyordu. Yapıştırmadan önce kısa bekleme eklendi (denemede aralıklı genişletmelerde 5'te 3 hata → 14'te 0).
+- Hedef panoyu yine de okumazsa metin tuşlarla yazılır (Not Defteri hariç). Metin yazılmadıysa "geri al" kaydı tutulmaz; önceden ardından basılan Backspace yazılmamış metin kadar karakteri, üst satırdan da silebiliyordu.
+- Maskot adası açılınca arkasında simge durumu / büyüt / kapat düğmeli bir çerçeve görünüyordu.
+- Maskot yalnız koyunun üzerinden tutulup sürüklenir; çevresindeki saydam halka artık tutmaz.
+
 ## [1.5.25] - 2026-11-29
 
 ### Eklendi

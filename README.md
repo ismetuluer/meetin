@@ -1,73 +1,92 @@
 <p align="center">
-  <img src="docs/screenshots/meetin-mascot.png" alt="Meetin Maskotu" width="112" />
+  <img src="docs/screenshots/meetin-mascot.png" alt="Meetin maskotu" width="112" />
 </p>
 
-<h1 align="center">Meetin · Akıllı Türkçe Metin Genişletici (<code>v1.3.1</code>)</h1>
+<h1 align="center">Meetin</h1>
 
 <p align="center">
-  Windows için tasarlanmış yerel, hızlı, gizlilik odaklı ve Türkçe (<code>tr-TR</code>) uyumlu akıllı metin genişletici ve etkileşimli masaüstü koyun maskotu.
+  Windows 10/11 için Türkçe metin genişletici. Kısaltmayı yaz, boşluğa bas; metin her programda tamamlanır.<br />
+  Yerel çalışır, tuş vuruşlarını hiçbir yere yazmaz. Masaüstünde yüzen bir koyun maskotu eşlik eder.
 </p>
-
----
-
-## Ekran Görüntüleri
 
 <p align="center">
-  <img src="docs/screenshots/meetin-studio.png" alt="Meetin Ana Arayüz" width="48%" />
-  &nbsp;
-  <img src="docs/screenshots/meetin-appearance.png" alt="Meetin Görünüm ve Tema Motoru" width="48%" />
+  <b>Türkçe</b> · <a href="README.en.md">English</a>
 </p>
 
-- **Masaüstü Koyun Maskotu ([meetin-maskot.svg](docs/meetin-maskot.svg)):** Sürüklenebilir, fırlatılabilir, tıklayınca arama adası ve seçili metinlerde anında `+ Ekle` balonu açan; sağ tıkla tek adımda **Sessize Al** / **Duraklat** seçenekleri sunan üretkenlik maskotu.
-
 ---
 
-## Öne Çıkan Özellikler
+## Görünüm
 
-- **Türkçe Büyük/Küçük Harf Uyumu (`tr-TR`):** `i ↔ İ`, `ı ↔ I` ayrımını bozmadan *Aynen getir* (varsayılan), *Harf uyumu* ve *Birebir eşleşme* modlarıyla genişletme + *Aksanları yoksay* seçeneği.
-- **Kesintisiz `Shift+F3` Harf Döngüsü:** Hangi düzenlenebilir uygulamada olursan ol seçili metni Word tarzı `küçük → İlk harf büyük → TÜMÜ BÜYÜK` döngüsüyle dönüştürür ve seçimi korur; ardı ardına `Shift+F3` basarak devam edebilirsiniz.
-- **Güçlü Kütüphane ve Klasör Yönetimi:**
-  - Tek ifadeyi birden fazla klasörde bulundurma, klasörler arası serbest taşıma veya `Ctrl+sürükle` ile kopyalama.
-  - **Toplu seçme**, sağ tık bağlam menüsü, klasörlere 8 farklı renk atama ve yeniden adlandırma.
-  - İfadeyi **Çöp Kutusu**na sürükleyerek veya listede sola kaydırıp kırmızı **Sil** ile anında silme.
-  - Kütüphanenin tamamını, bir klasörü ya da filtrelenmiş listeyi `.mee`, `CSV` veya `.ahk` olarak dışa aktarma.
-- **Akıllı Otomatik İşlemler:** 650 ms otomatik kaydetme, içerik yazıldıkça otomatik açıklama doldurma (elle müdahale edilene dek), klasör adını etikete otomatik ekleme ve ayarlanabilir kısaltma önerisi (*İlk harfler*, *İlk kelime*, *Son kelime*, *Etiket*).
-- **Pano Geçmişi ve Biçim Dönüştürücü:** Ayarlanabilir kayıt sayısı (varsayılan son 10 kopya); kayıtlı her metni tek tıkla *Kopyala*, *TÜMÜ BÜYÜK*, *tümü küçük*, *İlk Harf Büyük* olarak kopyalama.
-- **Ayrı Ses Kontrolleri:** `Ayarlar › Maskot` üzerinden ana ses, *Mee sesi*, *Fırlatma sesi (whoosh)* ve *Duvar çarpma sesi* ayrı ayrı açılıp kapatılabilir.
-- **Tema ve Yazı Boyutu Özelleştirme:** Windows açık/koyu modu ve vurgu rengini canlı izler; WCAG ≥ 4,5:1 karşıtlık güvenceli OKLCH paleti, `.mee-tema` paylaşımı ve **Küçük / Normal / Büyük / Çok Büyük** yazı boyutu sunar.
-- **Windows 11 Mica / Acrylic Saydamlık & Canlı Çoklu Dil:** Ana pencerede gerçek DWM **Mica**, adalarda **Acrylic** arka plan (Windows 10'da düz Fluent geri düşümü) ve **Ayarlar › Dil** altından yeniden başlatmadan **Türkçe / English** geçişi sunar.
-- **Canlı WYSIWYG & `.mee` Zengin Medya ZIP Arşivi:** Kalın, italik, altı çizili, sıralı/sırasız liste, URL doğrulamalı bağlantı ve gömülü görseller Word/Outlook'a eksiksiz aktarılır; `.mee` dosyaları görselleri `assets/` içinde tekilleştirerek standart ZIP olarak taşır (düz JSON `.mee`/`.meetin` ile geriye dönük uyumlu).
-- **Uygulama İçi Yardım Merkezi (`F1`):** Tüm kısayollar, değişkenler, örnekler ve SSS için canlı aranabilir yardım merkezi içerir.
-- **Güvenilir Yedekleme (`%APPDATA%\Meetin`) & İmzalı Güncelleme:** Tüm veriler kullanıcı `AppData\Roaming\Meetin\` klasöründe tutulur; açılışta ve kapanışta otomatik SQLite `VACUUM INTO` yedeği (30 kopya rotasyonu) alınır ve güncellemeler SHA-256 + ECDSA P-256 doğrulamasıyla tek tıkla kurulabilir.
+| Yazınca genişleme | Maskot ve dairesel menü |
+| --- | --- |
+| <img src="docs/screenshots/tr/expand.gif" alt="Not Defteri'nde adr ve trh kısaltmaları adrese ve tarihe genişliyor" width="440" /> | <img src="docs/screenshots/tr/radial.gif" alt="Maskota sağ tıklayınca açılan dairesel menü" width="300" /> |
+| **Studio ve klasör ağacı** | **Ayarlar ve istatistik** |
+| <img src="docs/screenshots/tr/studio.gif" alt="Klasör ağacında gezinme ve ifadeyi sürükleyip klasöre bırakma" width="440" /> | <img src="docs/screenshots/tr/settings.gif" alt="Gün, hafta, ay istatistiği ve açık/koyu tema değişimi" width="440" /> |
 
----
+Kayıtlar örnek verilerle yapılmıştır.
 
-## Varsayılan Kısayollar
+## Neler yapar
+
+**Genişletme**
+- Kısaltma + tetik (boşluk, Enter, Tab ya da noktalama) → metin bulunduğunuz programda yazılır.
+- Türkçe harf uyumu: `i/İ` ve `ı/I` doğru eşlenir. *Aynen getir*, *Harf uyumu* (`syg` → saygılarımla, `SYG` → SAYGILARIMLA) ve *Birebir* kipleri.
+- Değişkenler: `{tarih}`, `{tarih:uzun}`, `{tarih:+1g}`, `{saat}`, `{pano}`, `{imleç}`, doldurulacak alanlar `{alan:İsim}` ve seçenekli alanlar.
+- Biçimli içerik (kalın, liste, bağlantı, görsel) Word ve Outlook'a biçimiyle yapıştırılır.
+- Genişletmeden hemen sonra Backspace genişletmeyi geri alır.
+- `Shift+F3`: herhangi bir programda seçili metnin harfini döndürür (küçük → İlk Harf → BÜYÜK).
+
+**Maskot**
+- Sola tık: arama adası. Yazdıkça ifade bulunur, Enter ile yapıştırılır.
+- Sağ tık: dairesel menü. Hızlı ifade ekle, Meetin'i aç, duraklat, sessize al, gizle, mini oyun, çıkış.
+- Metni fareyle seçince yanında **+ Ekle** balonu çıkar (yalnız metni okuyabilen programlarda; panoya dokunmaz).
+- Sürükleyip fırlatılabilir; tam ekran uygulamalarda isteğe bağlı gizlenir.
+
+**Studio**
+- Klasör ağacı, sürükle-bırak ile taşıma (`Ctrl` ile kopyalama), 16 hazır klasör rengi ve kendi renginiz.
+- Klasöre kısaltma verilebilir. Klasör kısaltması içindeki tüm ifadeleri birlikte yazar.
+- `Delete` siler, `Ctrl+Z` geri alır, `F2` klasör adını değiştirir. Silinen klasör ifadeleriyle birlikte çöp kutusundan geri gelir.
+- Sürüm geçmişi, pano geçmişi, Gün / Hafta / Ay kullanım istatistiği.
+- İçe aktarma: CSV, JSON, `.mee`. Dışa aktarma: `.mee` (biçim ve görsellerle), CSV, AutoHotkey; kayıt yerini siz seçersiniz.
+- Açık / koyu tema, Windows 11'de Mica ve Acrylic zemin, dört yazı boyutu, Türkçe ve İngilizce arayüz.
+- `F1` uygulama içi yardım, `Ctrl+K` komut paleti.
+
+## Varsayılan kısayollar
 
 | Kısayol | İşlev |
 | --- | --- |
-| `Ctrl + Alt + F` | Arama adasını aç |
-| `Ctrl + Alt + E` | Seçili metinden hızlı ekle |
-| `Ctrl + Alt + S` | Ana pencereyi aç |
-| `Ctrl + Alt + P` | Motoru duraklat / sürdür |
-| `Ctrl + Alt + Space` | Maskotu göster / gizle |
-| `Ctrl + K` | Ana pencerede Komut Paleti |
-| `F1` | Ana pencerede Yardım Merkezi |
-| `Shift + F3` | Seçili metnin büyük/küçük harf biçimini değiştir (ardı ardına döngü) |
+| `Ctrl+Alt+F` | Arama adasını aç |
+| `Ctrl+Alt+E` | Seçili metinden hızlı ekle |
+| `Ctrl+Alt+S` | Meetin'i aç |
+| `Ctrl+Alt+P` | Genişletmeyi duraklat / sürdür |
+| `Ctrl+Alt+Space` | Maskotu göster / gizle |
+| `Shift+F3` | Seçili metnin harfini döndür |
 
----
+Kısayollar **Ayarlar › Kısayollar** bölümünden değiştirilebilir.
 
-## İndirme ve Kurulum
+## Kurulum
 
-- **Kurulumlu (NSIS):** [GitHub Releases](https://github.com/ismetuluer/meetin/releases/latest) üzerinden `Meetin_1.3.1_x64-setup.exe` indirip kurabilirsiniz.
-- **Taşınabilir (Portable):** `Meetin_1.3.1_portable.zip` kurulum gerektirmeden çalışır ve verileri varsayılan olarak `%APPDATA%\Meetin\` altında saklar (yerel `.\data\` klasörüne almak için EXE yanına boş `local-data.flag` dosyası eklenebilir).
-- **İmzalı güncelleme:** Meetin açılışta ve günde bir kez GitHub'daki son yayına bakar; kurulum paketi imzası doğrulanmadan kurulmaz ([release.yml](.github/workflows/release.yml), [İmzalama](docs/GUNCELLEME_IMZALAMA.md)).
-- **Geliştirme başlatma:** Projeden doğrudan çalıştırmak için [Start.bat](Start.bat) dosyasını kullanabilirsiniz.
-- **Kullanıcı Kılavuzu & Yardım:** Ayrıntılı kullanım rehberi, değişkenler ve SSS için [docs/YARDIM.md](docs/YARDIM.md) dosyasını inceleyebilir veya uygulama içinde `F1` tuşuna basabilirsiniz.
-- **Yol Haritası (Faz A–E):** Tamamlanan özelliklerin teknik özeti [docs/ATLANANLAR_YOL_HARITASI.md](docs/ATLANANLAR_YOL_HARITASI.md) dosyasında yer alır.
+[Son sürümü indirin](https://github.com/ismetuluer/meetin/releases/latest):
 
----
+- **Kurulumlu:** `Meetin_<sürüm>_x64-setup.exe`
+- **Taşınabilir:** `Meetin_<sürüm>_portable.zip`. Kurulum gerektirmez.
 
-## Windows SmartScreen Uyarısı (§9)
+Her iki sürüm de verisini `%APPDATA%\Meetin\` klasöründe tutar. Meetin açılışta ve günde bir kez GitHub'daki son sürüme bakar; güncelleme imzası doğrulanmadan kurulmaz ([ayrıntı](docs/GUNCELLEME_IMZALAMA.md)).
 
-Meetin açık kaynaklı ve kod imzalama sertifikası olmadan dağıtıldığı için Windows Defender SmartScreen ilk çalıştırmada *"Windows kişisel bilgisayarınızı korudu"* uyarısı gösterebilir. Devam etmek için **Ek bilgi** → **Yine de çalıştır** adımını seçebilirsiniz.
+Meetin kod imzalama sertifikası olmadan dağıtıldığı için Windows SmartScreen ilk açılışta uyarı gösterebilir: **Ek bilgi › Yine de çalıştır**.
+
+## Gizlilik ve veri
+
+- Tuş vuruşları diske, günlüğe ya da ağa yazılmaz. Yazdıklarınız yalnız bellekte, en fazla 64 karakterlik bir arabellekte tutulur.
+- Ağ yalnız GitHub güncelleme denetimi için kullanılır.
+- Parola kutularında Meetin devre dışıdır.
+- Günlük dosyası (`%APPDATA%\Meetin\logs`) yalnız sayı ve sabit kodlar içerir.
+- Yedekler: günde bir ve kapanışta (en çok saatte bir) `%APPDATA%\Meetin\backups` klasörüne alınır, son 30 yedek tutulur. **Ayarlar › Yedek** bölümünden geri yüklenebilir.
+
+## Belgeler
+
+- [Kullanım kılavuzu](docs/YARDIM.md)
+- [Şartname](docs/MEETIN-SARTNAME.md) · [Yol haritası](docs/YOL_HARITASI.md) · [Sürüm notları](CHANGELOG.md)
+
+## Geliştirme
+
+Tauri 2 + React 19 + TypeScript, çekirdek Rust. Projeden çalıştırmak için [Start.bat](Start.bat) ya da `npm install` ardından `npm run tauri dev`.
