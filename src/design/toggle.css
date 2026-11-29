@@ -64,6 +64,17 @@
   transform: translate(16px, -50%);
 }
 
+/* Değişirken top yolun ortasında esner, sonra oturur (R3.0g) */
+.meetin-toggle[data-stretch="on"]::after {
+  animation: toggle-stretch var(--yay-sure) var(--yay-egri);
+}
+
+@keyframes toggle-stretch {
+  50% {
+    width: 22px;
+  }
+}
+
 .meetin-toggle:focus-visible {
   outline: 2px solid var(--vurgu);
   outline-offset: 2px;
@@ -72,6 +83,12 @@
 .meetin-toggle:disabled {
   cursor: default;
   opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meetin-toggle[data-stretch="on"]::after {
+    animation: none;
+  }
 }
 
 @media (forced-colors: active) {

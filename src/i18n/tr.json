@@ -191,6 +191,7 @@
   "studio.versionRestored": "Seçilen sürüm geri yüklendi.",
   "studio.trashEmpty": "Çöp kutusu boş. Silinen ifadeler burada 30 gün saklanır.",
   "studio.emptyTrash": "Çöp kutusunu boşalt",
+  "studio.emptyTrashHold": "Çöp kutusunu boşalt: basılı tutun",
   "studio.restore": "Geri yükle",
   "studio.hardDelete": "Kalıcı sil",
   "studio.clipboardEmpty": "Henüz kaydedilmiş pano metni yok. Kopyaladığınız metinler (parola yöneticileri hariç) burada listelenir.",

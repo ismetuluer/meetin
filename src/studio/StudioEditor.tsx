@@ -59,6 +59,7 @@ export function StudioEditor({
     saving,
     fieldErrors,
     setFieldErrors,
+    abbrShake,
     discardChanges,
     requestNewDraft,
     showHistoryDrawer,
@@ -318,6 +319,7 @@ export function StudioEditor({
             draft={draft}
             setDraft={setDraft}
             abbrError={fieldErrors.abbr}
+            abbrShake={abbrShake}
             clearAbbrError={() => setFieldErrors((f) => ({ ...f, abbr: undefined }))}
             folders={folders}
             showCaseMenu={editor.showCaseMenu}

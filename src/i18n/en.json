@@ -191,6 +191,7 @@
   "studio.versionRestored": "Selected version restored.",
   "studio.trashEmpty": "Trash is empty. Deleted phrases are kept here for 30 days.",
   "studio.emptyTrash": "Empty trash",
+  "studio.emptyTrashHold": "Empty trash: press and hold",
   "studio.restore": "Restore",
   "studio.hardDelete": "Delete permanently",
   "studio.clipboardEmpty": "No saved clipboard text yet. Copied text (excluding password managers) will appear here.",

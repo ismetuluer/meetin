@@ -163,20 +163,22 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 - **Ajan:** Opus (çoklu monitör fiziği, Rust konumlandırma) · Sonnet (roket SVG + CSS animasyonu, Opus denetimi). **Test:** Oto: monitör birleşimi, zemin ve geçiş fiziği · Elle: iki monitörde (%100/%150) yavaş ve hızlı fırlatma.
 - **Yapılan:** Rust `get_mascot_monitor_bounds` yerine `get_mascot_monitor_layout`: bütün monitörlerin fiziksel dikdörtgeni ve ölçeği + pencerenin mantıksal boyutu. `throwPhysics.ts`: `stepThrowPhysicsMulti` (pencere merkezinin bulunduğu monitör; kenarın ötesinde pencereyi tamamen alan bitişik monitör varsa kenar duvar değil), monitör başına pencere boyutu (DPI), boşluktaki pencere en yakın monitöre; `predictCrossesMonitor` aynı fiziği önceden çalıştırıp roketi seçer. `rocket` animasyonu (roket gövdesi yün ile baş arasında, alev arkada, uçuş yönüne döner) ve Web Audio "fışş" sesi. Monitör düzeni alınamazsa atış yapılmaz, neden günlüğe yazılır. **Ajan:** Opus (roket çizimi dahil, Saul tercihi). Geçiş sürerken kenar kapanmaz, pencere iki monitörün ortak aralığında tutulur (geri sıçrama yok). **Test:** Oto: çoklu monitör fiziği (9; her adımda sıçrama olmadığı dahil), animasyon bayrakları, roket çizimi (3) · tarayıcıda roketin durağan çizimi 9 açıda, 150 ve 70 px'te (alev titremesi azaltılmış hareket açık olduğu için görülmedi). Elle (Saul): gerçek uygulamada ve iki monitörde deneme bekliyor.
 
-### [ ] R3.0g · Mikro animasyonlar ("UI Moments" tarzı) — Saul isteği
+### [x] R3.0g · Mikro animasyonlar ("UI Moments" tarzı) — Saul isteği
 
 - **Hedef:** `gif/` klasöründeki 72 örneğin tarzında (sade, tek renk, yaylı) küçük etkileşim animasyonları. Kod kopyalanmaz, ortak yay altyapısı (R3.0) ve §11.4 renk rolleriyle yeniden yazılır. Hangisinin nerede kullanılacağı Saul ile birlikte seçilir; seçilenler bu maddeye alt adım olarak eklenir.
 - **Ajan:** Sonnet (bileşen başına ayrı görev, sırayla) · Opus denetim.
 - **Seçim (Saul, 2026-11-29, `gif/1.gif` = 04, `gif/2.gif` = 05):**
-  - [ ] Stagger Rows (05-26): klasör/görünüm değişince ifade satırları sırayla kayarak gelir.
-  - [ ] Cart Badge (05-11): ifade klasöre bırakılınca klasör sayısı zıplayarak artar.
-  - [ ] Code Shake (05-24): kısaltma çakışmasında kısaltma kutusu sallanır.
-  - [ ] Rubber Search (04-28): arama kutusu odaklanınca yaylı genişler.
-  - [ ] Copy Button (05-10): pano geçmişinde kopyala düğmesi tike dönüşür.
-  - [ ] Stretch Toggle (04-07): aç/kapa anahtarının topu kayarken esner.
-  - [ ] Hold to Confirm (05-28): "Çöp kutusunu boşalt" basılı tutularak onaylanır.
-  - [ ] Odometer (04-29): haftalık genişletme sayısı dönerek değişir.
+  - [x] Stagger Rows (05-26): klasör/görünüm değişince ifade satırları sırayla kayarak gelir.
+  - [x] Cart Badge (05-11): ifade klasöre bırakılınca klasör sayısı zıplayarak artar.
+  - [x] Code Shake (05-24): kısaltma çakışmasında kısaltma kutusu sallanır.
+  - [x] Rubber Search (04-28): arama kutusu odaklanınca yaylı genişler.
+  - [x] Copy Button (05-10): pano geçmişinde kopyala düğmesi tike dönüşür.
+  - [x] Stretch Toggle (04-07): aç/kapa anahtarının topu kayarken esner.
+  - [x] Hold to Confirm (05-28): "Çöp kutusunu boşalt" basılı tutularak onaylanır.
+  - [x] Odometer (04-29): haftalık genişletme sayısı dönerek değişir.
   - Hepsi `prefers-reduced-motion` ile kapalı, ortak `--yay-*` belirteçleri.
+- **Yapılan (v1.5.25, Sonnet · Opus denetim):** `src/studio/microMotion.ts` (saf mantık), `useShake.ts`, `src/studio/moments.css` + `src/design/moments.css`, `HoldButton.tsx`, `Odometer.tsx`; Toggle'a esneme. Çöp boşaltmada önceden onay yoktu, doğrudan tıklamaydı; şimdi ~1,2 sn basılı tutma (Enter/Boşluk da). Arama kutusu yalnız klavye odağında esner (tıklama komut paletini hemen açtığı için). Satır sıralı girişi ilk açılışta değil, görünüm/klasör değişince oynar; ilk 12 satır kademeli.
+  - **Test:** Oto: r30gMoments (16) + renk taraması. **Uygulamada denenmedi** (Saul isteği: kalan işler bitince toplu deneme).
 
 ### [x] R3.1 · İfade listesi — v1.5.8
 
@@ -374,19 +376,25 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 
 ---
 
-### [ ] R4.12 · Klavye ile silme/geri alma, F2, klasör kısaltması — v1.5.25
+### [x] R4.12 · Klavye ile silme/geri alma, F2, klasör kısaltması — v1.5.25
 
 - **İstek (Saul, 2026-11-29):** Klasör ya da ifade Delete tuşuyla silinir, Ctrl+Z ile geri alınır. Klasör adı F2 ile değiştirilir. Klasöre kısaltma atanır; yazınca klasördeki ifadelerin hepsi yazılır. Yayın ve elle deneme kalan işler bitince toplu yapılacak.
 - **Kararlar (Saul):** Silmede onay sorulmaz, Geri al yeter. Klasör silinince alt klasörleri de silinir ve ifadeleri çöpe gider (v1.5.23'teki "alt klasörler bir üste çıkar" kaldırılır). Silinen ağacın dışında başka bir klasörde de olan ifade çöpe gitmez, yalnız bağı kopar. Klasör kısaltmasının biçimi (ayraç, alt klasörler dahil mi) Ayarlar'dan seçilir.
 - **Ajan:** Opus (DB anlık görüntü + geri yükleme, eşleyici) · Sonnet (klavye, F2, ayar ve klasör formu arayüzü) · Opus denetim.
+- **Yapılan:**
+  - Opus (Rust): `delete_folder` alt ağacı tek işlemde siler, ağaç dışında bağı olmayan ifadeleri çöpe atar, `FolderDeleteSnapshot` döner (yalnız bellekte); `restore_deleted_folders` aynı kimliklerle geri getirir (ikinci kez geri alma hata verir, hiçbir şey değişmez; arada kalıcı silinen ifade atlanır). Şema v3: `folders.abbr`. Kısaltma çakışması ifade ve klasörler arasında iki yönlü (tr-TR normalleştirme). Klasör girişi eşleyicide `-klasör_id` kimliğiyle; kullanım sayacına yazılmaz; program kuralı yok, harf korunur; biçimli ifade varsa diğerleri HTML'e çevrilip birleşir. Klasör taşıma/silme/geri alma/kısaltma/ayar değişince eşleyici yenilenir.
+  - Sonnet (arayüz): `keyboardTargets.ts` (hangi bölgede odak olduğu), Delete/F2/Ctrl+Z tek pencere dinleyicisi (yazı alanında, açık pencerede çalışmaz), klasör satırında kısaltma rozeti ve satır içi kutu, Ayarlar > Genel'de ayraç ve alt klasör seçimi. Opus denetimi: klasör silmede kaydedilmemiş değişiklik sorusu eklendi (açık ifade çöpe gidebilir).
+  - Ctrl+Z yalnız Geri al bildirimi görünürken çalışır. Liste odaktayken seçim yoksa Delete açık ifadeyi siler.
+  - **Bilinen:** Klasör kısaltması .mee/JSON dışa aktarmada klasör kaydında yazılır ama içe aktarmada kurulmaz. Birden çok ifadede `{imleç}` varsa davranış genişletme motorunun ilk/son kuralına bağlı, denenmedi.
+  - **Test:** Oto: Rust 4 yeni (ağaç silme + geri alma, önceden çöpteki ifade, kısaltma ad alanı, içerik birleştirme/ayar), r412Keyboard (17). **Uygulamada denenmedi.**
 
-### [ ] R4.13 · Kalan işler (Saul seçimi, 2026-11-29)
+### [x] R4.13 · Kalan işler (Saul seçimi, 2026-11-29) — v1.5.25
 
-- [ ] Sağ tık Taşı/Kopyala alt menüleri ve formdaki klasör seçici ağaç (girintili) gösterir.
-- [ ] Pencere boyutu değişirken sütunlar gecikmeden izler.
-- [ ] R4.6 yapıştırma: donmuş program varken "v" yazma sorunu (doğrulama Saul'un askıda pencere denemesine kalır).
+- [x] Sağ tık Taşı/Kopyala alt menüleri ve formdaki klasör seçici ağaç (girintili) gösterir. `folderOptionsInTreeOrder`; toplu ekleme penceresindeki ad tamamlama listesi düz kaldı (girinti ad tamamlamayı bozar).
+- [x] Pencere boyutu değişirken sütunlar gecikmeden izler. Geçiş yalnız form/kenar çubuğu daraltma ve çift tık sıfırlamada (`is-animating-cols`). Bilinen: pencere 960 px eşiğini geçince kenar çubuğu kendiliğinden daralırken bir kez kayar.
+- [~] R4.6 yapıştırma: donmuş program varken "v" yazma sorunu (doğrulama Saul'un askıda pencere denemesine kalır).
   - **Aday düzeltme (Opus, doğrulanmadı):** Ctrl+V artık sabit 30 ms değil, hedef program panoyu okumaya başlayana kadar basılı tutulur (en az 30, en çok 400 ms; `PasteHold`, `clipboard.rs` `hold_until_render`). Amaç: sistem yavaşken hedef V'yi işlediğinde Ctrl'nin hâlâ basılı olması. Birim testi var; gerçek etkisi Saul'un askıda pencere (hung2.ps1) denemesiyle ölçülecek. İşe yaramazsa geri alınır.
-- [ ] R3.0g seçilen 8 mikro animasyon.
+- [x] R3.0g seçilen 8 mikro animasyon (yukarıda R3.0g).
 
 ## Açık kararlar (Saul)
 

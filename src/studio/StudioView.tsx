@@ -57,6 +57,7 @@ import {
 } from "./panelLayout";
 import { useStudioEditor } from "./useStudioEditor";
 import { useStudioShortcuts } from "./useStudioShortcuts";
+import { isAbbrConflictMessage } from "./microMotion";
 import type {
   AppSettingsDto,
   CaseMode,
@@ -68,6 +69,7 @@ import type {
   PhraseRecord,
 } from "./types";
 import "./studio.css";
+import "./moments.css";
 
 /**
  * Uzman arayüzü kabuğu (R4.2): sayfa durumu ve klasör/liste işlemleri burada;
@@ -168,7 +170,7 @@ export function StudioView() {
   /** Sürüklerken imlecin yanındaki eylem etiketi (R4.9) */
   const [dragHint, setDragHint] = useState<DragHint | null>(null);
   /** Başarılı bırakmadan sonra kısa süre vurgulanan satırlar ve klasör (R4.9) */
-  const [flash, setFlash] = useState<{ ids: number[]; folderId: number } | null>(null);
+  const [flash, setFlash] = useState<{ ids: number[]; folderId: number; seq: number } | null>(null);
   const flashTimerRef = useRef<number | null>(null);
   const [selection, setSelection] = useState<ListSelection>(EMPTY_SELECTION);
   const [swipedId, setSwipedId] = useState<number | null>(null);
@@ -179,6 +181,8 @@ export function StudioView() {
   /** Klasör kısaltması satır içi kutusu (R4.12) */
   const [abbrFolderId, setAbbrFolderId] = useState<number | null>(null);
   const [abbrFolderDraft, setAbbrFolderDraft] = useState("");
+  /** Klasör kısaltması çakışınca artar; satır içi kutu sallanır (R3.0g) */
+  const [folderAbbrShake, setFolderAbbrShake] = useState(0);
   /** Delete ve F2 için son odaklanılan ya da tıklanan bölge (R4.12) */
   const focusRef = useRef<FocusInfo>(INITIAL_FOCUS);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -623,6 +627,7 @@ export function StudioView() {
       await loadAll();
       setNotice(t(value === "" ? "studio.folderAbbrCleared" : "studio.folderAbbrSaved"));
     } catch (err) {
+      if (isAbbrConflictMessage(String(err))) setFolderAbbrShake((n) => n + 1);
       setError(t("error.generic", { message: String(err) }));
     }
   }
@@ -651,7 +656,7 @@ export function StudioView() {
   /** Bırakılan satırlar ve klasör kısa süre vurgulanır (R4.9) */
   function flashDrop(ids: number[], folderId: number) {
     if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
-    setFlash({ ids, folderId });
+    setFlash((f) => ({ ids, folderId, seq: (f?.seq ?? 0) + 1 }));
     flashTimerRef.current = window.setTimeout(() => {
       flashTimerRef.current = null;
       setFlash(null);
@@ -1049,6 +1054,8 @@ export function StudioView() {
             setDropFolderId={setDropFolderId}
             setDragHint={setDragHint}
             flashFolderId={flash?.folderId ?? null}
+            flashSeq={flash?.seq ?? 0}
+            folderAbbrShake={folderAbbrShake}
             dropTrash={dropTrash}
             setDropTrash={setDropTrash}
             renamingFolderId={renamingFolderId}

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
+import { isAbbrConflictMessage } from "./microMotion";
 import { suggestAbbreviation } from "../island/abbrSuggest";
 import { EMPTY_SELECTION, type ListSelection } from "./listSelection";
 import { uniqueCopyAbbr } from "./phraseCopy";
@@ -82,6 +83,8 @@ export function useStudioEditor({
   const [draft, setDraft] = useState<EditorDraft | null>(null);
   const [descriptionManual, setDescriptionManual] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  /** Kısaltma çakışmasında artar; kısaltma kutusu sallanır (R3.0g) */
+  const [abbrShake, setAbbrShake] = useState(0);
   const [pendingDiscard, setPendingDiscard] = useState<PendingDiscard | null>(null);
   const [saving, setSaving] = useState(false);
   const [appRules, setAppRules] = useState<AppRule[]>([]);
@@ -315,6 +318,7 @@ export function useStudioEditor({
       } catch (err) {
         const message = String(err);
         const clash = duplicateAbbrFromError(message);
+        if (isAbbrConflictMessage(message)) setAbbrShake((n) => n + 1);
         if (clash) {
           setFieldErrors({ abbr: t("error.abbrExists", { abbr: clash }) });
         } else {
@@ -477,6 +481,7 @@ export function useStudioEditor({
     saving,
     fieldErrors,
     setFieldErrors,
+    abbrShake,
     pendingDiscard,
     resolvePendingDiscard,
     guardUnsaved,

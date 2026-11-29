@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
@@ -28,6 +29,8 @@ import {
 } from "./studioHelpers";
 import type { ClipboardHistoryRecord, PhraseRecord, UsageStats } from "./types";
 import { Icon } from "../design/Icon";
+import { HoldButton } from "../design/HoldButton";
+import { STAGGER_ACTIVE_MS, staggerDelayMs, viewKeyOf } from "./microMotion";
 
 type SetMessage = Dispatch<SetStateAction<string | null>>;
 
@@ -109,6 +112,18 @@ export function StudioPhraseList({
   // Effect her seçim değişiminde yeniden kurulmasın diye en güncel değerler ref'te
   const orderRef = useRef(displayedOrder);
   orderRef.current = displayedOrder;
+
+  // Görünüm/klasör değişince satırlar sırayla gelir (R3.0g); arama ve yeniden çizimde değil
+  const viewKey = viewKeyOf(view);
+  const lastViewKeyRef = useRef(viewKey);
+  const [staggering, setStaggering] = useState(false);
+  useLayoutEffect(() => {
+    if (lastViewKeyRef.current === viewKey) return;
+    lastViewKeyRef.current = viewKey;
+    setStaggering(true);
+    const timer = window.setTimeout(() => setStaggering(false), STAGGER_ACTIVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [viewKey]);
 
   useEffect(() => {
     const start = marqueeStart;
@@ -237,13 +252,14 @@ export function StudioPhraseList({
         <h2>{centerTitle}</h2>
         {view.kind === "trash" ? (
           trashCount > 0 && (
-            <button
-              type="button"
+            // Onay penceresi yerine basılı tutma (R3.0g)
+            <HoldButton
               className="btn btn-danger btn-sm"
-              onClick={() => void handleEmptyTrash()}
+              label={t("studio.emptyTrashHold")}
+              onConfirm={() => void handleEmptyTrash()}
             >
               {t("studio.emptyTrash")}
-            </button>
+            </HoldButton>
           )
         ) : view.kind === "clipboard" ? (
           clipboardCount > 0 && (
@@ -381,7 +397,7 @@ export function StudioPhraseList({
             </button>
           </div>
         ) : (
-          displayedPhrases.map((p) => {
+          displayedPhrases.map((p, index) => {
             const isOpen = openDraftId === p.id;
             // Çoklu seçimde yalnız seçilenler vurgulanır; açık satır sol çizgisini korur
             const isSelected =
@@ -394,11 +410,13 @@ export function StudioPhraseList({
             const showPreview = !preview.trim().startsWith(title.trim());
             const caseMode = CASE_MODE_SYMBOLS[p.case_mode];
             const caseLabel = `${t("form.caseModeLabel")}: ${t(caseMode.labelKey)}`;
+            const staggerDelay = staggering ? staggerDelayMs(index) : null;
             return (
               <div
                 key={p.id}
                 data-phrase-id={p.id}
-                className={`swipe-row-wrap ${isSwiped ? "is-swiped" : ""}`}
+                className={`swipe-row-wrap ${isSwiped ? "is-swiped" : ""} ${staggerDelay !== null ? "is-stagger-in" : ""}`}
+                style={staggerDelay !== null ? { animationDelay: `${staggerDelay}ms` } : undefined}
                 onWheel={(e) => {
                   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 16) {
                     setSwipedId(e.deltaX > 0 ? p.id : null);

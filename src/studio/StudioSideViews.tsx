@@ -1,7 +1,9 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import { formatRelativeDate } from "./studioHelpers";
+import { Icon } from "../design/Icon";
+import { COPIED_ICON_MS } from "./microMotion";
 import { VarPreview } from "./VarPreview";
 import type { ClipboardHistoryRecord, PhraseRecord, UsageStats } from "./types";
 
@@ -18,6 +20,16 @@ interface ClipboardListProps {
 /** Pano geçmişi görünümü: ifadeye çevirme ve harf dönüşümüyle kopyalama. */
 export function ClipboardList({ items, onConvert, setError, setNotice }: ClipboardListProps) {
   const [caseMenuId, setCaseMenuId] = useState<number | null>(null);
+  /** Az önce kopyalanan satır: kopyala simgesi kısa süre tike döner (R3.0g) */
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+    },
+    [],
+  );
 
   // Açık harf menüsü dışarı tıklama ya da Esc ile kapanır
   useEffect(() => {
@@ -35,6 +47,7 @@ export function ClipboardList({ items, onConvert, setError, setNotice }: Clipboa
   }, [caseMenuId]);
 
   async function handleClipboardTransformCopy(
+    id: number,
     content: string,
     mode: "original" | "upper" | "lower" | "title",
     label: string,
@@ -47,6 +60,12 @@ export function ClipboardList({ items, onConvert, setError, setNotice }: Clipboa
         pasteNow: false,
       });
       setNotice(t("studio.copiedNotice", { mode: label }));
+      if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
+      setCopiedId(id);
+      copiedTimerRef.current = window.setTimeout(() => {
+        copiedTimerRef.current = null;
+        setCopiedId(null);
+      }, COPIED_ICON_MS);
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -73,12 +92,17 @@ export function ClipboardList({ items, onConvert, setError, setNotice }: Clipboa
                 className="btn btn-xs"
                 onClick={() =>
                   void handleClipboardTransformCopy(
+                    item.id,
                     item.content,
                     "original",
                     t("studio.copyOriginal"),
                   )
                 }
               >
+                <span className={`copy-morph ${copiedId === item.id ? "is-done" : ""}`}>
+                  <Icon name="copy" size={12} />
+                  <Icon name="check" size={12} />
+                </span>
                 {t("studio.copyOriginal")}
               </button>
               <div className="dropdown-wrap clip-case-wrap">
@@ -110,7 +134,7 @@ export function ClipboardList({ items, onConvert, setError, setNotice }: Clipboa
                         role="menuitem"
                         onClick={() => {
                           setCaseMenuId(null);
-                          void handleClipboardTransformCopy(item.content, mode, t(key));
+                          void handleClipboardTransformCopy(item.id, item.content, mode, t(key));
                         }}
                       >
                         {t(key)}

@@ -1,0 +1,95 @@
+/* Mikro animasyonlar (R3.0g): yalnız §11.4 renk rolleri ve §11.5 ortak yay belirteçleri.
+   Hepsi `prefers-reduced-motion: reduce` altında kapalıdır (dosya sonu). */
+
+/* Stagger Rows: görünüm değişince satırlar sırayla kayarak gelir (gecikme satır stilinden) */
+.swipe-row-wrap.is-stagger-in {
+  animation: row-stagger-in var(--yay-sure-kisa) var(--yay-egri) backwards;
+}
+
+@keyframes row-stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Cart Badge: klasöre bırakılınca sayı yaylı büyüyüp oturur */
+.nav-count.is-bump {
+  display: inline-block;
+  animation: count-bump var(--yay-sure) var(--yay-egri);
+}
+
+@keyframes count-bump {
+  from {
+    scale: 1.6;
+  }
+}
+
+/* Code Shake: kısaltma çakışınca kutu yatayda sallanır */
+[data-shake="on"] {
+  animation: abbr-shake var(--yay-sure) linear;
+}
+
+@keyframes abbr-shake {
+  15% {
+    translate: -5px 0;
+  }
+  35% {
+    translate: 5px 0;
+  }
+  55% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 2px 0;
+  }
+}
+
+/* Rubber Search: arama düğmesi odaklanınca yaylı genişler */
+.command-search-pill {
+  transition: min-width var(--yay-sure) var(--yay-egri), border-color 120ms ease;
+}
+
+.command-search-pill:focus-visible {
+  min-width: 272px;
+}
+
+/* Copy Button: kopyala simgesi tike dönüşür */
+.copy-morph {
+  position: relative;
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+}
+
+.copy-morph > .ui-icon {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--yay-sure-kisa) var(--yay-egri),
+    scale var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.copy-morph > .ui-icon:last-child,
+.copy-morph.is-done > .ui-icon:first-child {
+  opacity: 0;
+  scale: 0.4;
+}
+
+.copy-morph.is-done > .ui-icon:last-child {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-row-wrap.is-stagger-in,
+  .nav-count.is-bump,
+  [data-shake="on"] {
+    animation: none;
+  }
+
+  .command-search-pill,
+  .copy-morph > .ui-icon {
+    transition: none;
+  }
+}

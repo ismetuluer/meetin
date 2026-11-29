@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { t } from "../i18n";
 import { ShortcutField } from "../design/Kbd";
 import { folderOptionsInTreeOrder } from "./folderTree";
+import { useShake } from "./useShake";
 import { captureShortcutCombo } from "./shortcutCapture";
 import { CASE_MODE_SYMBOLS, type EditorDraft } from "./studioHelpers";
 import type { FolderRecord } from "./types";
@@ -14,6 +15,8 @@ interface StudioEditorFieldsProps {
   setShowCaseMenu: Dispatch<SetStateAction<boolean>>;
   /** Kayıt sırasında bulunan sorun (boş ya da çakışan kısaltma), alanın altında */
   abbrError?: string;
+  /** Çakışma sayacı: her artışta kısaltma kutusu sallanır (R3.0g) */
+  abbrShake: number;
   clearAbbrError: () => void;
 }
 
@@ -25,14 +28,17 @@ export function StudioEditorFields({
   showCaseMenu,
   setShowCaseMenu,
   abbrError,
+  abbrShake,
   clearAbbrError,
 }: StudioEditorFieldsProps) {
+  const abbrBoxRef = useShake<HTMLDivElement>(abbrShake);
   return (
     <>
       <div className="meta-two-col">
         <div className="meta-field-group">
           <span className="tiny-label">{t("form.abbrLabel")}</span>
           <div
+            ref={abbrBoxRef}
             className={`unified-abbr-box ${abbrError ? "has-error" : ""}`}
             onClick={(e) => e.stopPropagation()}
           >

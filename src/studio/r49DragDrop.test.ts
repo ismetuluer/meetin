@@ -42,7 +42,7 @@ describe("klasöre bırakma (R4.9)", () => {
 
   it("bırakma sonrası satırlar ve klasör vurgulanır, zamanlayıcı temizlenir", () => {
     expect(viewSource).toContain("const DROP_FLASH_MS = 900");
-    expect(viewSource).toContain("setFlash({ ids, folderId })");
+    expect(viewSource).toContain("setFlash((f) => ({ ids, folderId, seq: (f?.seq ?? 0) + 1 }))");
     expect(viewSource).toContain("window.clearTimeout(flashTimerRef.current)");
     expect(phraseListSource).toContain('flashIds.includes(p.id) ? "is-flash"');
     expect(sidebarSource).toContain('flashFolderId === folder.id ? "is-flash"');

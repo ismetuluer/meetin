@@ -1,0 +1,70 @@
+/* Mikro animasyonlar (R3.0g): sayaç, basılı tutarak onay. Yalnız §11.4 rolleri ve §11.5 yay belirteçleri. */
+
+/* Odometer: her hane 0-9 şeridinde dikey kayar */
+.odometer {
+  position: relative;
+  display: inline-flex;
+}
+
+.odometer-plain {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.odometer-digits {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.odometer-col {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+}
+
+.odometer-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -1.2em));
+  transition: transform var(--yay-sure) var(--yay-egri);
+}
+
+.odometer-strip > span {
+  height: 1.2em;
+}
+
+/* Basılı tutarak onay: dolgu --hold (0..1) ile soldan dolar */
+.hold-button {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hata) 22%, transparent);
+  transform: scaleX(var(--hold, 0));
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.hold-label {
+  position: relative;
+}
+
+.hold-button[data-holding="on"] {
+  border-color: var(--hata);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odometer-strip {
+    transition: none;
+  }
+}

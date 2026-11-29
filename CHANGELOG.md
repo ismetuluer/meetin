@@ -1,5 +1,20 @@
 # Değişiklik Günlüğü (CHANGELOG)
 
+## [1.5.25] - 2026-11-29
+
+### Eklendi
+- Delete tuşu: seçili ifadeleri ya da odaktaki klasörü onay sormadan siler. Bildirimdeki "Geri al" ya da Ctrl+Z (bildirim görünürken) geri getirir. Yazı alanlarında tuşlar her zamanki gibi çalışır.
+- F2: odaktaki klasörün adını değiştirir.
+- Klasöre kısaltma: klasöre sağ tıklayıp "Kısaltma ata…". Kısaltmayı yazınca klasördeki etkin ifadelerin hepsi, eklenme sırasıyla yazılır. Ayarlar > Genel'den ayraç (alt alta, boş satırla, yan yana) ve alt klasörlerin dahil olup olmadığı seçilir. Klasör kısaltması ifade kısaltmalarıyla çakışamaz.
+- Küçük hareketler: klasör değişince satırlar sırayla gelir; klasöre bırakınca sayı zıplar; kısaltma çakışınca kutu sallanır; arama kutusu klavyeyle odaklanınca esner; pano geçmişinde kopyalayınca simge tike döner; aç/kapa anahtarının topu esneyerek kayar; haftalık sayaç dönerek değişir. Hareket azaltma ayarı açıksa hepsi kapalı.
+- "Çöp kutusunu boşalt" basılı tutularak onaylanır; erken bırakınca iptal olur.
+
+### Değişti
+- Klasör silinince alt klasörleri de silinir; yalnız bu klasörlerde olan ifadeler çöpe gider, başka bir klasörde de olan ifade yerinde kalır. Geri alınabilir.
+- Sağ tıktaki Taşı/Kopyala listeleri ve formdaki klasör seçici klasörleri iç içe (girintili) gösterir.
+- Pencere boyutu değişirken sütunlar artık gecikmeden izler.
+- Yapıştırırken Ctrl+V, hedef program metni alana kadar basılı tutulur (en çok 0,4 sn). Donmuş bir program varken "v" yazılması sorununa yönelik.
+
 ## [1.5.24] - 2026-11-29
 
 ### Düzeltildi

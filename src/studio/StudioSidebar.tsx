@@ -13,6 +13,9 @@ import {
   type SidebarView,
 } from "./studioHelpers";
 import type { FolderRecord, PhraseRecord, UsageStats } from "./types";
+import { Odometer } from "../design/Odometer";
+import { splitAroundNumber } from "./microMotion";
+import { useShake } from "./useShake";
 
 /** Sürüklenen klasörün kimliğini taşıyan veri türü (R4.11) */
 export const FOLDER_DRAG_TYPE = "application/x-meetin-folder-id";
@@ -58,6 +61,10 @@ interface StudioSidebarProps {
   setDragHint: Dispatch<SetStateAction<DragHint | null>>;
   /** Az önce bırakılan klasör kısa süre vurgulanır (R4.9) */
   flashFolderId: number | null;
+  /** Her bırakmada artar; klasör sayısının zıplaması her seferinde baştan başlar (R3.0g) */
+  flashSeq: number;
+  /** Klasör kısaltması çakışınca artar; satır içi kısaltma kutusu sallanır (R3.0g) */
+  folderAbbrShake: number;
   dropTrash: boolean;
   setDropTrash: Dispatch<SetStateAction<boolean>>;
   renamingFolderId: number | null;
@@ -106,6 +113,8 @@ export function StudioSidebar({
   setDropFolderId,
   setDragHint,
   flashFolderId,
+  flashSeq,
+  folderAbbrShake,
   dropTrash,
   setDropTrash,
   renamingFolderId,
@@ -129,6 +138,8 @@ export function StudioSidebar({
   const tree = useMemo(() => buildFolderTree(folders), [folders]);
   const counts = useMemo(() => folderPhraseCounts(folders, activePhrases), [folders, activePhrases]);
   const [dropRoot, setDropRoot] = useState(false);
+  const folderAbbrInputRef = useShake<HTMLInputElement>(folderAbbrShake);
+  const [weeklyBefore, weeklyAfter] = splitAroundNumber(t("studio.weeklyExpansions"));
   const hoverOpenRef = useRef<{ id: number; timer: number } | null>(null);
 
   function clearHoverOpen() {
@@ -343,6 +354,7 @@ export function StudioSidebar({
               }}
             >
               <input
+                ref={folderAbbrInputRef}
                 className="input"
                 autoFocus
                 value={abbrFolderDraft}
@@ -407,7 +419,12 @@ export function StudioSidebar({
                     </span>
                   )}
                 </span>
-                <span className="nav-count">{count}</span>
+                <span
+                  key={flashFolderId === folder.id ? `bump-${flashSeq}` : "idle"}
+                  className={`nav-count ${flashFolderId === folder.id ? "is-bump" : ""}`}
+                >
+                  {count}
+                </span>
               </button>
               {!sidebarCollapsed && (
                 <button
@@ -606,9 +623,9 @@ export function StudioSidebar({
           >
             <span className="muted small">{t("studio.thisWeek")}</span>
             <strong>
-              {t("studio.weeklyExpansions", {
-                count: stats?.week_count ?? 0,
-              })}
+              {weeklyBefore}
+              <Odometer value={stats?.week_count ?? 0} />
+              {weeklyAfter}
             </strong>
             <span className="muted small">
               {t("studio.weeklyMinutes", {
