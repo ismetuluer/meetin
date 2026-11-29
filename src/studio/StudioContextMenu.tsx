@@ -1,8 +1,8 @@
-import type { Dispatch, SetStateAction } from "react";
+import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { t } from "../i18n";
 import type { ExportRequest } from "./ExportDialog";
-import { descendantFolderIds, phraseInFolders } from "./folderTree";
+import { descendantFolderIds, folderOptionsInTreeOrder, phraseInFolders } from "./folderTree";
 import {
   CASE_MODE_SYMBOLS,
   exportFileBase,
@@ -61,6 +61,8 @@ export function StudioContextMenu({
   loadAll,
   setError,
 }: StudioContextMenuProps) {
+  const folderOptions = folderOptionsInTreeOrder(folders);
+
   async function handleRemoveFromFolder(ids: number[], folderId: number) {
     setError(null);
     // Üst klasör görünümünde ifade alt klasörde olabilir: görünen alt ağaçtan çıkarılır (R4.11)
@@ -159,10 +161,12 @@ export function StudioContextMenu({
             <>
               <div className="menu-divider" />
               <div className="case-popover-head">{t("studio.ctxMoveTo")}</div>
-              {folders.map((f) => (
+              {folderOptions.map(({ folder: f, depth }) => (
                 <button
                   key={`mv-${f.id}`}
                   type="button"
+                  className="ctx-folder-item"
+                  style={{ "--folder-depth": depth } as CSSProperties}
                   onClick={() => {
                     const ids = contextMenu.ids;
                     setContextMenu(null);
@@ -173,10 +177,12 @@ export function StudioContextMenu({
                 </button>
               ))}
               <div className="case-popover-head">{t("studio.ctxCopyTo")}</div>
-              {folders.map((f) => (
+              {folderOptions.map(({ folder: f, depth }) => (
                 <button
                   key={`cp-${f.id}`}
                   type="button"
+                  className="ctx-folder-item"
+                  style={{ "--folder-depth": depth } as CSSProperties}
                   onClick={() => {
                     const ids = contextMenu.ids;
                     setContextMenu(null);

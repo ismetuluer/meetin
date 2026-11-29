@@ -184,6 +184,11 @@ html.has-mica-backdrop .fluent-detail-col {
   min-height: 0;
   /* Yaylı açılışta (ortak yay: --yay-egri, hafif aşım) liste kısa süre taşabilir; taşan kısım kırpılır */
   overflow: hidden;
+}
+
+/* Genişlik geçişi yalnız bilinçli eylemlerde (form daraltma, kenar çubuğu, çift tık sıfırlama):
+   StudioView sınıfı kısa süre ekler. Pencere boyutlanırken sütunlar gecikmeden izler. */
+.fluent-workspace.is-animating-cols {
   transition: grid-template-columns var(--yay-sure-kisa) var(--yay-egri);
 }
 
@@ -208,6 +213,9 @@ html.has-mica-backdrop .fluent-detail-col {
   cursor: col-resize;
   touch-action: none;
   outline: none;
+}
+
+.fluent-workspace.is-animating-cols .panel-splitter {
   transition: left var(--yay-sure-kisa) var(--yay-egri);
 }
 
@@ -259,6 +267,8 @@ html.has-mica-backdrop .fluent-detail-col {
 
 @media (prefers-reduced-motion: reduce) {
   .fluent-workspace,
+  .fluent-workspace.is-animating-cols,
+  .fluent-workspace.is-animating-cols .panel-splitter,
   .panel-splitter,
   .fluent-workspace .fluent-detail-col,
   .fluent-workspace.is-editor-collapsed:not(.is-wide-view) .fluent-detail-col {
@@ -1309,6 +1319,11 @@ html.has-mica-backdrop .fluent-detail-col {
 
 .dropdown-menu button:hover {
   background: var(--yuzey-2);
+}
+
+/* Taşı/Kopyala listesinde alt klasörler ağaç derinliğince girintili */
+.dropdown-menu button.ctx-folder-item {
+  padding-left: calc(10px + var(--folder-depth, 0) * 14px);
 }
 
 .menu-divider {

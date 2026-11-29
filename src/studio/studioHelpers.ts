@@ -64,6 +64,8 @@ export const NOTICE_MS = 2600;
 export const UNDO_NOTICE_MS = 6000;
 /** Pencere bu genişliğin (CSS px) altındayken kenar çubuğu kendiliğinden daralır (R4.4) */
 export const NARROW_SIDEBAR_PX = 960;
+/** Sütun geçiş sınıfının kalma süresi; --yay-sure-kisa (220 ms) geçişinden biraz uzun */
+export const COLS_ANIMATION_MS = 300;
 
 export type ContextMenuState =
   | { kind: "phrase"; x: number; y: number; phrase: PhraseRecord; ids: number[] }

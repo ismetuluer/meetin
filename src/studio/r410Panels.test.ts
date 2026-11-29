@@ -28,8 +28,8 @@ describe("sütun ayırıcıları (R4.10)", () => {
 
   it("çift tık varsayılan genişliğe döndürür", () => {
     expect(splitterSource).toContain("onDoubleClick={onReset}");
-    expect(viewSource).toContain("onReset={() => setSidebarWidth(undefined)}");
-    expect(viewSource).toContain("onReset={() => setListWidth(undefined)}");
+    expect(viewSource).toContain("onReset={() => resetWidth(setSidebarWidth)}");
+    expect(viewSource).toContain("onReset={() => resetWidth(setListWidth)}");
   });
 
   it("ayırıcı adları iki dilde var ve görünümde kullanılır", () => {
@@ -55,6 +55,33 @@ describe("sütun ayırıcıları (R4.10)", () => {
     expect(helpersSource).toContain("editorCollapsed?: boolean");
     expect(viewSource).toMatch(/saveUiPrefs\(\{[\s\S]*sidebarWidth,[\s\S]*listWidth,[\s\S]*editorCollapsed,/);
     expect(helpersSource).toContain("sanitizeWidth(prefs.sidebarWidth");
+  });
+
+  it("sütun geçişi yalnız bilinçli eylemde çalışır, pencere boyutlanırken gecikme yok", () => {
+    // Temel kuralda geçiş yok; yalnız is-animating-cols sınıfında var
+    const base = studioCss.slice(
+      studioCss.indexOf(".fluent-workspace {"),
+      studioCss.indexOf("}", studioCss.indexOf(".fluent-workspace {")),
+    );
+    expect(base).not.toContain("transition");
+    expect(studioCss).toMatch(
+      /\.fluent-workspace\.is-animating-cols \{\s*transition: grid-template-columns var\(--yay-sure-kisa\) var\(--yay-egri\);/,
+    );
+    expect(studioCss).toMatch(
+      /\.fluent-workspace\.is-animating-cols \.panel-splitter \{\s*transition: left /,
+    );
+    // Sınıf: katlama/kenar çubuğu değişiminde ve çift tık sıfırlamada eklenir, süre sonunda kalkar
+    expect(viewSource).toContain("is-animating-cols");
+    expect(viewSource).toContain("const layoutKey = `${sidebarCollapsed}|${editorCollapsed}`;");
+    expect(viewSource).toContain("onReset={() => resetWidth(setSidebarWidth)}");
+    expect(viewSource).toContain("onReset={() => resetWidth(setListWidth)}");
+    expect(viewSource).toContain("window.setTimeout(() => setAnimateCols(false), COLS_ANIMATION_MS)");
+    // Pencere boyutu ve sürükleme sınıfı açmaz
+    const onResize = viewSource.slice(viewSource.indexOf("const onResize"), viewSource.indexOf("window.addEventListener(\"resize\", onResize)"));
+    expect(onResize).not.toContain("setAnimateCols");
+    expect(viewSource).not.toMatch(/onChange=\{[^}]*setAnimateCols/);
+    const rm = studioCss.slice(studioCss.indexOf("@media (prefers-reduced-motion: reduce) {\n  .fluent-workspace,"));
+    expect(rm.slice(0, rm.indexOf("\n}\n"))).toContain(".fluent-workspace.is-animating-cols,");
   });
 
   it("ayırıcı sürüklerken sütun geçişi kapanır", () => {

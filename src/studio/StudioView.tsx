@@ -34,6 +34,7 @@ import {
   filterClipboardItems,
   filterDisplayedPhrases,
   loadUiPrefs,
+  COLS_ANIMATION_MS,
   NARROW_SIDEBAR_PX,
   NOTICE_MS,
   UNDO_NOTICE_MS,
@@ -131,6 +132,25 @@ export function StudioView() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+  // Sütun genişliği geçişi yalnız bilinçli eylemlerde (form/kenar çubuğu daraltma, çift tık sıfırlama)
+  // çalışır; pencere boyutlanırken ve sürüklerken sütunlar gecikmeden izler.
+  const [animateCols, setAnimateCols] = useState(false);
+  const layoutKey = `${sidebarCollapsed}|${editorCollapsed}`;
+  const [seenLayoutKey, setSeenLayoutKey] = useState(layoutKey);
+  if (seenLayoutKey !== layoutKey) {
+    // Render sırasında ayarlanır: sınıf, değişen genişlikle aynı karede uygulanır
+    setSeenLayoutKey(layoutKey);
+    setAnimateCols(true);
+  }
+  useEffect(() => {
+    if (!animateCols) return;
+    const timer = window.setTimeout(() => setAnimateCols(false), COLS_ANIMATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [animateCols]);
+  function resetWidth(setWidth: (px: undefined) => void) {
+    setAnimateCols(true);
+    setWidth(undefined);
+  }
   const [view, setView] = useState<SidebarView>(initialPrefs.view ?? { kind: "all" });
   const [sortMode, setSortMode] = useState<SortMode>(initialPrefs.sortMode ?? "updated");
   const [query, setQuery] = useState("");
@@ -996,7 +1016,7 @@ export function StudioView() {
           onMouseDownCapture={(e) => {
             focusRef.current = focusInfoFromTarget(e.target) ?? focusRef.current;
           }}
-          className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${wideView ? "is-wide-view" : ""} ${editorCollapsed ? "is-editor-collapsed" : ""}`}
+          className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${wideView ? "is-wide-view" : ""} ${editorCollapsed ? "is-editor-collapsed" : ""} ${animateCols ? "is-animating-cols" : ""}`}
           style={
             {
               "--col-sidebar": `${layout.sidebarPx}px`,
@@ -1096,7 +1116,7 @@ export function StudioView() {
               min={SIDEBAR_MIN_PX}
               max={SIDEBAR_MAX_PX}
               onChange={(px) => setSidebarWidth(clampSidebarWidth(px, windowWidth))}
-              onReset={() => setSidebarWidth(undefined)}
+              onReset={() => resetWidth(setSidebarWidth)}
             />
           )}
           {layout.canResizeList && (
@@ -1107,7 +1127,7 @@ export function StudioView() {
               min={LIST_MIN_PX}
               max={LIST_MAX_PX}
               onChange={(px) => setListWidth(clampListWidth(px, windowWidth, layout.sidebarPx))}
-              onReset={() => setListWidth(undefined)}
+              onReset={() => resetWidth(setListWidth)}
             />
           )}
 

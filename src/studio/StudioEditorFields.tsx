@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { t } from "../i18n";
 import { ShortcutField } from "../design/Kbd";
+import { folderOptionsInTreeOrder } from "./folderTree";
 import { captureShortcutCombo } from "./shortcutCapture";
 import { CASE_MODE_SYMBOLS, type EditorDraft } from "./studioHelpers";
 import type { FolderRecord } from "./types";
@@ -158,8 +159,9 @@ export function StudioEditorFields({
                 ? t("studio.unfiled")
                 : `+ ${t("studio.folderLabel")}`}
             </option>
-            {folders.map((f) => (
+            {folderOptionsInTreeOrder(folders).map(({ folder: f, depth }) => (
               <option key={f.id} value={f.id}>
+                {"   ".repeat(depth)}
                 {f.name}
               </option>
             ))}

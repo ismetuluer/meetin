@@ -79,6 +79,21 @@ export function flattenVisible(
   return out;
 }
 
+/** Menü ve seçicilerde kullanılan düz liste: tüm klasörler, açık/kapalı fark etmeksizin ağaç sırasında. */
+export function folderOptionsInTreeOrder(
+  folders: FolderRecord[],
+): { folder: FolderRecord; depth: number }[] {
+  const out: { folder: FolderRecord; depth: number }[] = [];
+  const walk = (list: FolderNode[]) => {
+    for (const n of list) {
+      out.push({ folder: n.folder, depth: n.depth });
+      walk(n.children);
+    }
+  };
+  walk(buildFolderTree(folders));
+  return out;
+}
+
 /** İfadenin bağlı olduğu klasör kimlikleri (çoklu klasör + eski tekil alan). */
 export function phraseFolderIds(phrase: PhraseRecord): number[] {
   const ids = new Set<number>(phrase.folder_ids ?? []);

@@ -4,6 +4,7 @@ import {
   canMoveFolder,
   descendantFolderIds,
   flattenVisible,
+  folderOptionsInTreeOrder,
   folderPhraseCounts,
   phraseFolderIds,
 } from "./folderTree";
@@ -35,6 +36,23 @@ describe("klasör ağacı (R4.11)", () => {
       (n) => n.folder.id,
     );
     expect(ids.sort()).toEqual([1, 2, 5]);
+  });
+
+  it("menü listesi: üst önce, alt klasörler hemen arkasından, derinlikle", () => {
+    // Girdi sırası karışık: 4, 3, 1, 2
+    const opts = folderOptionsInTreeOrder([f(4, null), f(3, 2), f(1, null), f(2, 1)]);
+    expect(opts.map((o) => [o.folder.id, o.depth])).toEqual([
+      [4, 0],
+      [1, 0],
+      [2, 1],
+      [3, 2],
+    ]);
+  });
+
+  it("menü listesi: döngü ve yetim klasörler kaybolmaz, tekrarlanmaz", () => {
+    const opts = folderOptionsInTreeOrder([f(1, 2), f(2, 1), f(5, 99)]);
+    expect(opts.map((o) => o.folder.id).sort()).toEqual([1, 2, 5]);
+    expect(folderOptionsInTreeOrder([])).toEqual([]);
   });
 
   it("alt klasörleri (torunlar dahil) bulur", () => {
