@@ -106,9 +106,43 @@ impl RenderWait {
     }
 }
 
+/// Yapıştırma tuşları (Ctrl+V) ne kadar basılı tutulur (R4.6 aday düzeltmesi): hedef panoyu
+/// okumaya başlayınca bırakılır, en az [`PasteHold::min`], en çok [`PasteHold::max`].
+/// Sistem yavaşken hedef V'yi işlediğinde Ctrl'nin hâlâ basılı olması amaçlanır.
+#[derive(Debug, Clone, Copy)]
+pub struct PasteHold {
+    pub min: Duration,
+    pub max: Duration,
+}
+
+impl Default for PasteHold {
+    fn default() -> Self {
+        Self {
+            min: Duration::from_millis(30),
+            max: Duration::from_millis(400),
+        }
+    }
+}
+
+impl PasteHold {
+    pub fn release_now(&self, elapsed: Duration, rendered: bool) -> bool {
+        elapsed >= self.max || (elapsed >= self.min && rendered)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn yapistirma_tuslari_hedef_okuyunca_birakilir() {
+        let h = PasteHold::default();
+        let ms = Duration::from_millis;
+        assert!(!h.release_now(ms(10), true), "en az süre dolmadan bırakılmaz");
+        assert!(h.release_now(ms(30), true));
+        assert!(!h.release_now(ms(200), false), "hedef okumadıysa beklenir");
+        assert!(h.release_now(ms(400), false), "üst sınırda bırakılır");
+    }
 
     #[test]
     fn metin_turetilmisleri_atlanir() {

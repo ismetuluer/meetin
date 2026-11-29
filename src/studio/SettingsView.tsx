@@ -23,6 +23,8 @@ import type {
   AppSettingsDto,
   BackupFileInfo,
   EngineStatus,
+  FolderAbbrSeparator,
+  FolderAbbrSettings,
   RunningAppInfo,
   ShortcutConfigDto,
   StartupStatus,
@@ -102,6 +104,7 @@ export function SettingsView({
     }
   }, [initialSection]);
   const [settings, setSettings] = useState<AppSettingsDto | null>(null);
+  const [folderAbbr, setFolderAbbr] = useState<FolderAbbrSettings | null>(null);
   const [userNameDraft, setUserNameDraft] = useState("");
   const [shortcutDraft, setShortcutDraft] =
     useState<ShortcutConfigDto>(DEFAULT_SHORTCUTS);
@@ -148,13 +151,15 @@ export function SettingsView({
 
   const loadSettings = useCallback(async () => {
     try {
-      const [s, list, stp, upd] = await Promise.all([
+      const [s, list, stp, upd, fabbr] = await Promise.all([
         invoke<AppSettingsDto>("get_app_settings"),
         invoke<BackupFileInfo[]>("list_backups"),
         invoke<StartupStatus>("get_startup_status"),
         invoke<UpdateCheckResult>("get_update_env_info"),
+        invoke<FolderAbbrSettings>("get_folder_abbr_settings"),
       ]);
       setSettings(s);
+      setFolderAbbr(fabbr);
       setUserNameDraft(s.user_name);
       setShortcutDraft(s.shortcuts);
       setBackups(list);
@@ -229,6 +234,20 @@ export function SettingsView({
       soundImpact,
     });
     setBusyMsg(t("settings.saved"));
+  };
+
+  /** Klasör kısaltması ayarı: değişince kaydedilir, hata bildirim şeridine düşer (R4.12) */
+  const saveFolderAbbr = async (next: FolderAbbrSettings) => {
+    setErrMsg(null);
+    const previous = folderAbbr;
+    setFolderAbbr(next);
+    try {
+      await invoke("set_folder_abbr_settings", { settings: next });
+      setBusyMsg(t("settings.saved"));
+    } catch (e) {
+      setFolderAbbr(previous);
+      setErrMsg(String(e));
+    }
   };
 
   const saveShortcuts = async (next: ShortcutConfigDto) => {
@@ -484,6 +503,49 @@ export function SettingsView({
                   <option value="tag">{t("settings.abbrMode.tag")}</option>
                 </select>
               </div>
+
+              <div className="settings-row" style={{ marginTop: 14 }}>
+                <div>
+                  <div className="card-title">{t("settings.folderAbbrTitle")}</div>
+                  <div className="muted small">{t("settings.folderAbbrDesc")}</div>
+                </div>
+                <select
+                  className="select"
+                  style={{ width: 150 }}
+                  aria-label={t("settings.folderAbbrTitle")}
+                  value={folderAbbr?.separator ?? "new_line"}
+                  disabled={!folderAbbr}
+                  onChange={(e) => {
+                    if (!folderAbbr) return;
+                    void saveFolderAbbr({
+                      ...folderAbbr,
+                      separator: e.target.value as FolderAbbrSeparator,
+                    });
+                  }}
+                >
+                  <option value="new_line">{t("settings.folderAbbrSep.new_line")}</option>
+                  <option value="blank_line">{t("settings.folderAbbrSep.blank_line")}</option>
+                  <option value="space">{t("settings.folderAbbrSep.space")}</option>
+                </select>
+              </div>
+
+              <label
+                className="settings-row"
+                style={{ marginTop: 14, cursor: "pointer" }}
+              >
+                <div>
+                  <div className="card-title">{t("settings.folderAbbrSubTitle")}</div>
+                  <div className="muted small">{t("settings.folderAbbrSubDesc")}</div>
+                </div>
+                <Toggle
+                  checked={folderAbbr?.include_subfolders ?? true}
+                  disabled={!folderAbbr}
+                  onChange={(e) => {
+                    if (!folderAbbr) return;
+                    void saveFolderAbbr({ ...folderAbbr, include_subfolders: e.target.checked });
+                  }}
+                />
+              </label>
 
               <label
                 className="settings-row"

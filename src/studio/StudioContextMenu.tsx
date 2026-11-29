@@ -27,9 +27,11 @@ interface StudioContextMenuProps {
   handleBulkDelete: (ids: number[]) => Promise<void>;
   handleBulkCaseMode: (ids: number[], mode: CaseMode) => Promise<void>;
   handleUpdateFolder: (id: number, name: string | null, color: string | null) => Promise<void>;
-  handleDeleteFolder: (id: number) => Promise<void>;
+  handleDeleteFolder: (id: number) => void;
   setRenamingFolderId: Dispatch<SetStateAction<number | null>>;
   setRenameFolderDraft: Dispatch<SetStateAction<string>>;
+  setAbbrFolderId: Dispatch<SetStateAction<number | null>>;
+  setAbbrFolderDraft: Dispatch<SetStateAction<string>>;
   /** Seçili klasörün altına satır içi ad kutusu açar (R4.11) */
   startNewFolder: (parentId: number | null) => void;
   loadAll: () => Promise<void>;
@@ -53,6 +55,8 @@ export function StudioContextMenu({
   handleDeleteFolder,
   setRenamingFolderId,
   setRenameFolderDraft,
+  setAbbrFolderId,
+  setAbbrFolderDraft,
   startNewFolder,
   loadAll,
   setError,
@@ -268,6 +272,17 @@ export function StudioContextMenu({
             }}
           >
             {t("studio.ctxRenameFolder")}
+          </button>
+          <button
+            type="button"
+            title={t("studio.folderAbbrTip")}
+            onClick={() => {
+              setAbbrFolderId(contextMenu.folder.id);
+              setAbbrFolderDraft(contextMenu.folder.abbr ?? "");
+              setContextMenu(null);
+            }}
+          >
+            {t(contextMenu.folder.abbr ? "studio.ctxFolderAbbrEdit" : "studio.ctxFolderAbbr")}
           </button>
           <button
             type="button"

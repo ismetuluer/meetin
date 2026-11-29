@@ -617,6 +617,7 @@ Kullanıcı
             name: "İş".to_string(),
             color: None,
             sort_order: 1,
+            abbr: None,
         }];
         let phrases = vec![PhraseRecord {
             id: 1,

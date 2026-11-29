@@ -1136,6 +1136,7 @@ mod tests {
             name: "Şablonlar".to_string(),
             color: Some("c2".to_string()),
             sort_order: 0,
+            abbr: None,
         }
     }
 

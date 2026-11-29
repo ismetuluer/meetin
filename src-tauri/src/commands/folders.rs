@@ -2,7 +2,7 @@
 
 use tauri::State;
 
-use crate::db::FolderRecord;
+use crate::db::{FolderAbbrSeparator, FolderDeleteSnapshot, FolderRecord};
 use crate::AppState;
 
 #[tauri::command]
@@ -23,11 +23,99 @@ pub(crate) fn create_folder(
         .map_err(|e| e.to_string())
 }
 
+/// Klasör kısaltmasının içeriği klasör yapısına bağlıdır (R4.12); değişince eşleyici yenilenir.
+fn reload(state: &State<'_, AppState>) -> Result<(), String> {
+    state
+        .hook
+        .reload_matcher(&state.storage)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Klasörü alt klasörleriyle siler; geri almak için anlık görüntü döner (R4.12).
 #[tauri::command]
-pub(crate) fn delete_folder(state: State<'_, AppState>, id: i64) -> Result<(), String> {
-    state.storage.delete_folder(id).map_err(|e| e.to_string())?;
-    let _ = state.hook.reload_matcher(&state.storage);
-    Ok(())
+pub(crate) fn delete_folder(
+    state: State<'_, AppState>,
+    id: i64,
+) -> Result<FolderDeleteSnapshot, String> {
+    let snap = state.storage.delete_folder(id).map_err(|e| e.to_string())?;
+    reload(&state)?;
+    Ok(snap)
+}
+
+/// Silinen klasörleri ve ifadelerini geri getirir (R4.12, Geri al / Ctrl+Z).
+#[tauri::command]
+pub(crate) fn restore_deleted_folders(
+    state: State<'_, AppState>,
+    snapshot: FolderDeleteSnapshot,
+) -> Result<(), String> {
+    state
+        .storage
+        .restore_deleted_folders(&snapshot)
+        .map_err(|e| e.to_string())?;
+    reload(&state)
+}
+
+/// Klasör kısaltmasını ayarlar; boş değer kaldırır (R4.12).
+#[tauri::command]
+pub(crate) fn set_folder_abbr(
+    state: State<'_, AppState>,
+    id: i64,
+    abbr: Option<String>,
+) -> Result<FolderRecord, String> {
+    let rec = state
+        .storage
+        .set_folder_abbr(id, abbr.as_deref())
+        .map_err(|e| e.to_string())?;
+    reload(&state)?;
+    Ok(rec)
+}
+
+/// Klasör kısaltması ayarları: ayraç ve alt klasörler dahil mi (R4.12).
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct FolderAbbrSettings {
+    separator: String,
+    include_subfolders: bool,
+}
+
+#[tauri::command]
+pub(crate) fn get_folder_abbr_settings(
+    state: State<'_, AppState>,
+) -> Result<FolderAbbrSettings, String> {
+    let get = |k: &str| state.storage.get_setting(k).map_err(|e| e.to_string());
+    let sep = FolderAbbrSeparator::parse(get(crate::db::FOLDER_ABBR_SEPARATOR_KEY)?.as_deref());
+    let sub = get(crate::db::FOLDER_ABBR_SUBFOLDERS_KEY)?.as_deref() != Some("false");
+    Ok(FolderAbbrSettings {
+        separator: sep.as_str().to_string(),
+        include_subfolders: sub,
+    })
+}
+
+#[tauri::command]
+pub(crate) fn set_folder_abbr_settings(
+    state: State<'_, AppState>,
+    settings: FolderAbbrSettings,
+) -> Result<(), String> {
+    let sep = FolderAbbrSeparator::parse(Some(settings.separator.as_str()));
+    if sep.as_str() != settings.separator {
+        return Err(format!("Geçersiz ayraç: {}", settings.separator));
+    }
+    state
+        .storage
+        .set_setting(crate::db::FOLDER_ABBR_SEPARATOR_KEY, sep.as_str())
+        .map_err(|e| e.to_string())?;
+    state
+        .storage
+        .set_setting(
+            crate::db::FOLDER_ABBR_SUBFOLDERS_KEY,
+            if settings.include_subfolders {
+                "true"
+            } else {
+                "false"
+            },
+        )
+        .map_err(|e| e.to_string())?;
+    reload(&state)
 }
 
 /// Klasörü başka klasörün altına ya da en üste taşır (R4.11, döngü engelli).
@@ -40,7 +128,8 @@ pub(crate) fn move_folder(
     state
         .storage
         .move_folder(id, parent_id)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    reload(&state)
 }
 
 #[tauri::command]

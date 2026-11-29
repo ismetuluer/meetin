@@ -4,7 +4,7 @@ use rusqlite::Connection;
 
 use super::DbError;
 
-pub const LATEST_SCHEMA_VERSION: i32 = 2;
+pub const LATEST_SCHEMA_VERSION: i32 = 3;
 
 const MIGRATION_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -114,6 +114,11 @@ INSERT OR IGNORE INTO phrase_folders (phrase_id, folder_id)
 SELECT id, folder_id FROM phrases WHERE folder_id IS NOT NULL;
 "#;
 
+/// Klasör kısaltması (R4.12): yazınca klasördeki ifadelerin hepsi yazılır.
+const MIGRATION_V3: &str = r#"
+ALTER TABLE folders ADD COLUMN abbr TEXT;
+"#;
+
 /// Veritabanını en güncel şema sürümüne geçirir.
 pub fn run_migrations(conn: &mut Connection) -> Result<i32, DbError> {
     conn.execute_batch(
@@ -150,6 +155,16 @@ pub fn run_migrations(conn: &mut Connection) -> Result<i32, DbError> {
         tx.execute_batch(MIGRATION_V2)?;
         tx.execute(
             "INSERT OR IGNORE INTO schema_migrations (version) VALUES (2)",
+            [],
+        )?;
+        tx.commit()?;
+    }
+
+    if current < 3 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V3)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO schema_migrations (version) VALUES (3)",
             [],
         )?;
         tx.commit()?;

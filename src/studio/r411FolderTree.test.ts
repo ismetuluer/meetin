@@ -15,7 +15,6 @@ const NEW_KEYS = [
   "studio.expandFolder",
   "studio.collapseFolder",
   "studio.deleteFolderTip",
-  "studio.folderDeletedSubUp",
   "studio.folderMoved",
   "studio.folderMoveInvalid",
   "studio.dragFolderInto",
@@ -77,8 +76,9 @@ describe("klasör görünümü ve işlemleri (R4.11)", () => {
     expect(viewSource).toMatch(/move_folder[\s\S]*?catch \(err\) \{\s*setError\(/);
   });
 
-  it("silmede alt klasörlerin bir üste çıktığı bildirilir", () => {
-    expect(viewSource).toContain('t("studio.folderDeletedSubUp")');
+  it("silme alt klasörleri de kapsar; bildirim ve ipucu bunu söyler (R4.12)", () => {
+    expect(viewSource).toContain('t("studio.folderDeleted")');
+    expect(viewSource).not.toContain("folderDeletedSubUp");
     expect(contextMenuSource).toContain('title={t("studio.deleteFolderTip")}');
   });
 
@@ -91,7 +91,7 @@ describe("klasör görünümü ve işlemleri (R4.11)", () => {
 describe("klasör sürükleme (R4.11)", () => {
   it("satırlar sürüklenir ve klasör kimliği özel veri türüyle taşınır", () => {
     expect(sidebarSource).toContain('FOLDER_DRAG_TYPE = "application/x-meetin-folder-id"');
-    expect(sidebarSource).toContain("draggable={renamingFolderId !== folder.id}");
+    expect(sidebarSource).toContain("draggable={renamingFolderId !== folder.id && abbrFolderId !== folder.id}");
     expect(sidebarSource).toContain("e.dataTransfer.setData(FOLDER_DRAG_TYPE, String(folder.id))");
   });
 

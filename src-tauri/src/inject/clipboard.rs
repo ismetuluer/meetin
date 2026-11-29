@@ -65,7 +65,7 @@ mod win_clip {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
     use super::super::clipformats::{
-        classify, is_essential_text, FormatKind, RenderWait, CF_ENHMETAFILE, MAX_BACKUP_BYTES,
+        classify, is_essential_text, FormatKind, PasteHold, RenderWait, CF_ENHMETAFILE, MAX_BACKUP_BYTES,
     };
     use std::sync::{mpsc, Condvar, Mutex, OnceLock};
     use std::time::Instant;
@@ -515,10 +515,29 @@ mod win_clip {
         Ok(())
     }
 
-    /// Yapıştırma kısayolunda tuşların basılı tutulma süresi.
-    const PASTE_KEY_HOLD: Duration = Duration::from_millis(30);
+    /// Gecikmeli yazmada tuşlar, hedef panoyu okumaya başlayana kadar basılı tutulur (R4.6).
+    fn hold_until_render() {
+        let hold = PasteHold::default();
+        let started = Instant::now();
+        let mut guard = pending_lock();
+        loop {
+            let rendered = guard.as_ref().map(|p| p.renders > 0).unwrap_or(true);
+            if hold.release_now(started.elapsed(), rendered) {
+                break;
+            }
+            guard = RENDERED
+                .wait_timeout(guard, Duration::from_millis(10))
+                .map(|(g, _)| g)
+                .unwrap_or_else(|e| e.into_inner().0);
+        }
+    }
 
-    pub fn send_paste_keys(shortcut: PasteShortcut) -> Result<(), InjectError> {
+    /// Sahip penceresi yokken (hedefin okuduğu bilinemez) yalnız en az süre beklenir.
+    fn hold_minimum() {
+        thread::sleep(PasteHold::default().min);
+    }
+
+    pub fn send_paste_keys(shortcut: PasteShortcut, hold: fn()) -> Result<(), InjectError> {
         let vk_v = VIRTUAL_KEY(0x56); // 'V'
         let scan_ctrl = unsafe { MapVirtualKeyW(VK_CONTROL.0 as u32, MAPVK_VK_TO_VSC) as u16 };
         let scan_shift = unsafe { MapVirtualKeyW(VK_SHIFT.0 as u32, MAPVK_VK_TO_VSC) as u16 };
@@ -554,7 +573,7 @@ mod win_clip {
         up.push(make_key(VK_CONTROL, scan_ctrl, KEYEVENTF_KEYUP));
 
         let sent_down = unsafe { SendInput(&down, size_of::<INPUT>() as i32) };
-        thread::sleep(PASTE_KEY_HOLD);
+        hold();
         // Basış eksik gittiyse de bırakışlar gönderilir: Ctrl basılı kalmasın.
         let sent_up = unsafe { SendInput(&up, size_of::<INPUT>() as i32) };
         if sent_down as usize != down.len() || sent_up as usize != up.len() {
@@ -562,7 +581,6 @@ mod win_clip {
                 "Yapıştırma tuşu gönderilemedi".to_string(),
             ));
         }
-        let _ = std::ptr::null::<c_void>();
         Ok(())
     }
 
@@ -575,7 +593,7 @@ mod win_clip {
         let paste_res = match owner_hwnd() {
             Some(owner) => {
                 offer_delayed(owner, build_payload(plain, html))?;
-                let r = send_paste_keys(shortcut);
+                let r = send_paste_keys(shortcut, hold_until_render);
                 if r.is_ok() {
                     wait_for_render();
                 }
@@ -584,7 +602,7 @@ mod win_clip {
             None => {
                 // Sahip penceresi kurulamadıysa eski yöntem: doğrudan yaz, kısa bekle.
                 set_transient_rich(plain, html)?;
-                let r = send_paste_keys(shortcut);
+                let r = send_paste_keys(shortcut, hold_minimum);
                 thread::sleep(Duration::from_millis(150));
                 r
             }

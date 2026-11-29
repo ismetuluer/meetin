@@ -31,6 +31,8 @@ export interface FolderRecord {
   name: string;
   color: string | null;
   sort_order: number;
+  /** Klasör kısaltması: yazılınca klasördeki tüm ifadeler yazılır */
+  abbr?: string | null;
 }
 
 export interface EngineStatus {
@@ -203,4 +205,19 @@ export interface UpdateCheckResult {
 
 export interface UpdateInstallResult {
   version: string;
+}
+
+/** `delete_folder` çıktısı: klasör ve alt klasörlerin silinmeden önceki hali, geri alma için */
+export interface FolderDeleteSnapshot {
+  folders: FolderRecord[];
+  links: [number, number][];
+  primary: [number, number][];
+  trashed: number[];
+}
+
+export type FolderAbbrSeparator = "new_line" | "blank_line" | "space";
+
+export interface FolderAbbrSettings {
+  separator: FolderAbbrSeparator;
+  include_subfolders: boolean;
 }

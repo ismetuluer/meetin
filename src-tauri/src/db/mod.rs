@@ -128,13 +128,116 @@ fn default_true() -> bool {
     true
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FolderRecord {
     pub id: i64,
     pub parent_id: Option<i64>,
     pub name: String,
     pub color: Option<String>,
     pub sort_order: i64,
+    /// Klasör kısaltması (R4.12); yazınca klasördeki ifadelerin hepsi yazılır.
+    #[serde(default)]
+    pub abbr: Option<String>,
+}
+
+/// Kısaltma çakışma denetiminde kaydın kendisi atlanır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AbbrOwner {
+    New,
+    Phrase(i64),
+    Folder(i64),
+}
+
+/// Klasör kısaltması ayarları (R4.12, Ayarlar'dan düzenlenir).
+pub const FOLDER_ABBR_SEPARATOR_KEY: &str = "folder_abbr_separator";
+pub const FOLDER_ABBR_SUBFOLDERS_KEY: &str = "folder_abbr_include_subfolders";
+
+/// Klasör kısaltmasında ifadeler arasına konan ayraç.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FolderAbbrSeparator {
+    /// Her ifade yeni satırda (varsayılan).
+    NewLine,
+    /// İfadeler arasında bir boş satır.
+    BlankLine,
+    /// Yan yana, aralarında boşluk.
+    Space,
+}
+
+impl FolderAbbrSeparator {
+    pub fn parse(raw: Option<&str>) -> Self {
+        match raw {
+            Some("blank_line") => Self::BlankLine,
+            Some("space") => Self::Space,
+            _ => Self::NewLine,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NewLine => "new_line",
+            Self::BlankLine => "blank_line",
+            Self::Space => "space",
+        }
+    }
+
+    fn text(self) -> &'static str {
+        match self {
+            Self::NewLine => "\n",
+            Self::BlankLine => "\n\n",
+            Self::Space => " ",
+        }
+    }
+
+    fn html(self) -> &'static str {
+        match self {
+            Self::NewLine => "<br>",
+            Self::BlankLine => "<br><br>",
+            Self::Space => " ",
+        }
+    }
+}
+
+/// Düz metni HTML'e çevirir (klasör kısaltmasında biçimli ifadelerle birleşirken).
+fn plain_to_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\n' => out.push_str("<br>"),
+            '\r' => {}
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Klasör silmenin geri alınabilmesi için silinenlerin kaydı (R4.12). Yalnız bellekte tutulur.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FolderDeleteSnapshot {
+    /// Üstten alta sıralı silinen klasörler.
+    pub folders: Vec<FolderRecord>,
+    /// `phrase_folders` bağları (ifade, klasör).
+    pub links: Vec<(i64, i64)>,
+    /// Eski tekil `phrases.folder_id` değerleri (ifade, klasör).
+    pub primary: Vec<(i64, i64)>,
+    /// Bu silmeyle çöpe giden ifadeler.
+    pub trashed: Vec<i64>,
+}
+
+const FOLDER_COLS: &str = "id, parent_id, name, color, sort_order, abbr";
+
+fn folder_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FolderRecord> {
+    Ok(FolderRecord {
+        id: r.get(0)?,
+        parent_id: r.get(1)?,
+        name: r.get(2)?,
+        color: r.get(3)?,
+        sort_order: r.get(4)?,
+        abbr: r.get(5)?,
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -460,7 +563,7 @@ impl Storage {
     fn ensure_unique_abbr_tx(
         tx: &rusqlite::Transaction<'_>,
         abbr: &str,
-        exclude_id: Option<i64>,
+        exclude: AbbrOwner,
     ) -> Result<(), DbError> {
         let fold: bool = tx
             .query_row(
@@ -476,12 +579,26 @@ impl Storage {
         let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
         for row in rows {
             let (id, existing_abbr) = row?;
-            if exclude_id == Some(id) {
+            if exclude == AbbrOwner::Phrase(id) {
                 continue;
             }
             if crate::matcher::case::normalize_abbr(&existing_abbr, fold) == target_norm {
                 return Err(DbError::InvalidInput(format!(
                     "Bu kısaltma zaten mevcut: {existing_abbr}"
+                )));
+            }
+        }
+        // Klasör kısaltmaları da aynı ad alanındadır (R4.12)
+        let mut stmt = tx.prepare("SELECT id, abbr FROM folders WHERE abbr IS NOT NULL")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+        for row in rows {
+            let (id, existing_abbr) = row?;
+            if exclude == AbbrOwner::Folder(id) {
+                continue;
+            }
+            if crate::matcher::case::normalize_abbr(&existing_abbr, fold) == target_norm {
+                return Err(DbError::InvalidInput(format!(
+                    "Bu kısaltma bir klasörde kullanılıyor: {existing_abbr}"
                 )));
             }
         }
@@ -501,7 +618,7 @@ impl Storage {
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
 
-        Self::ensure_unique_abbr_tx(&tx, abbr, None)?;
+        Self::ensure_unique_abbr_tx(&tx, abbr, AbbrOwner::New)?;
 
         tx.execute(
             "INSERT INTO phrases (folder_id, abbr, content, content_html, description, case_mode, shortcut)
@@ -552,7 +669,7 @@ impl Storage {
             return Err(DbError::NotFound(input.id));
         };
 
-        Self::ensure_unique_abbr_tx(&tx, abbr, Some(input.id))?;
+        Self::ensure_unique_abbr_tx(&tx, abbr, AbbrOwner::Phrase(input.id))?;
 
         if prev_abbr != abbr
             || prev_content != input.content
@@ -741,7 +858,7 @@ impl Storage {
         let Some(abbr) = abbr else {
             return Err(DbError::NotFound(id));
         };
-        Self::ensure_unique_abbr_tx(&tx, &abbr, Some(id))?;
+        Self::ensure_unique_abbr_tx(&tx, &abbr, AbbrOwner::Phrase(id))?;
         let affected = tx.execute(
             "UPDATE phrases SET deleted_at = NULL, updated_at = datetime('now')
              WHERE id = ?1",
@@ -756,6 +873,10 @@ impl Storage {
 
     /// İfade genişletildiğinde kullanım sayacını ve `usage_events` kaydını günceller.
     pub fn record_usage(&self, phrase_id: i64, process_name: Option<&str>) -> Result<(), DbError> {
+        // Klasör kısaltması (R4.12, negatif kimlik) bir ifade değildir; sayılmaz
+        if phrase_id <= 0 {
+            return Ok(());
+        }
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
         tx.execute(
@@ -821,18 +942,10 @@ impl Storage {
 
     pub fn list_folders(&self) -> Result<Vec<FolderRecord>, DbError> {
         let conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
-        let mut stmt = conn.prepare(
-            "SELECT id, parent_id, name, color, sort_order FROM folders ORDER BY sort_order, name",
-        )?;
-        let rows = stmt.query_map([], |r| {
-            Ok(FolderRecord {
-                id: r.get(0)?,
-                parent_id: r.get(1)?,
-                name: r.get(2)?,
-                color: r.get(3)?,
-                sort_order: r.get(4)?,
-            })
-        })?;
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {FOLDER_COLS} FROM folders ORDER BY sort_order, name"
+        ))?;
+        let rows = stmt.query_map([], folder_from_row)?;
         let mut out = Vec::new();
         for row in rows {
             out.push(row?);
@@ -958,7 +1071,111 @@ impl Storage {
                 enabled,
             });
         }
+        entries.extend(Self::folder_matcher_entries(&conn)?);
         Ok(entries)
+    }
+
+    /// Klasör kısaltmaları için eşleyici girişleri (R4.12). Kimlik `-klasör_id`'dir; kullanım
+    /// sayacına yazılmaz. İçerik: klasördeki (ayara göre alt klasörler dahil) etkin ifadelerin
+    /// içerikleri, eklenme sırasıyla, ayardaki ayraçla. Program kuralı yoktur, harf korunur.
+    fn folder_matcher_entries(conn: &Connection) -> Result<Vec<PhraseEntry>, DbError> {
+        let setting = |key: &str| -> Result<Option<String>, DbError> {
+            Ok(conn
+                .query_row(
+                    "SELECT value FROM settings WHERE key = ?1",
+                    params![key],
+                    |r| r.get::<_, String>(0),
+                )
+                .optional()?)
+        };
+        let sep = FolderAbbrSeparator::parse(setting(FOLDER_ABBR_SEPARATOR_KEY)?.as_deref());
+        let include_sub = setting(FOLDER_ABBR_SUBFOLDERS_KEY)?.as_deref() != Some("false");
+
+        let folders: Vec<FolderRecord> = {
+            let mut stmt = conn.prepare(&format!("SELECT {FOLDER_COLS} FROM folders"))?;
+            let rows = stmt.query_map([], folder_from_row)?;
+            rows.collect::<Result<_, _>>()?
+        };
+        if !folders.iter().any(|f| f.abbr.is_some()) {
+            return Ok(Vec::new());
+        }
+        // (ifade, klasör) bağları: çoklu klasör + eski tekil alan
+        let memberships: Vec<(i64, i64)> = {
+            let mut stmt = conn.prepare(
+                "SELECT pf.phrase_id, pf.folder_id FROM phrase_folders pf
+                 UNION
+                 SELECT id, folder_id FROM phrases WHERE folder_id IS NOT NULL",
+            )?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+            rows.collect::<Result<_, _>>()?
+        };
+        let phrases: Vec<(i64, String, Option<String>)> = {
+            let mut stmt = conn.prepare(
+                "SELECT id, content, content_html FROM phrases
+                 WHERE deleted_at IS NULL AND enabled = 1
+                 ORDER BY created_at, id",
+            )?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            rows.collect::<Result<_, _>>()?
+        };
+
+        let mut out = Vec::new();
+        for folder in folders.iter().filter(|f| f.abbr.is_some()) {
+            let mut scope = std::collections::HashSet::from([folder.id]);
+            if include_sub {
+                let mut grew = true;
+                while grew {
+                    grew = false;
+                    for f in &folders {
+                        if let Some(p) = f.parent_id {
+                            if scope.contains(&p) && scope.insert(f.id) {
+                                grew = true;
+                            }
+                        }
+                    }
+                }
+            }
+            let members: Vec<&(i64, String, Option<String>)> = phrases
+                .iter()
+                .filter(|(id, _, _)| {
+                    memberships
+                        .iter()
+                        .any(|(p, f)| p == id && scope.contains(f))
+                })
+                .collect();
+            if members.is_empty() {
+                continue;
+            }
+            let content = members
+                .iter()
+                .map(|(_, c, _)| c.as_str())
+                .collect::<Vec<_>>()
+                .join(sep.text());
+            let content_html = if members.iter().any(|(_, _, h)| h.is_some()) {
+                Some(
+                    members
+                        .iter()
+                        .map(|(_, c, h)| match h {
+                            Some(h) => h.clone(),
+                            None => plain_to_html(c),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(sep.html()),
+                )
+            } else {
+                None
+            };
+            out.push(PhraseEntry {
+                id: -folder.id,
+                abbr: folder.abbr.clone().unwrap_or_default(),
+                content,
+                content_html,
+                case_mode: CaseMode::KeepOriginal,
+                app_rules: Vec::new(),
+                enabled: true,
+            });
+        }
+        Ok(out)
     }
 
     pub fn get_phrase_app_rules(&self, phrase_id: i64) -> Result<Vec<AppRule>, DbError> {
@@ -1046,48 +1263,215 @@ impl Storage {
         )?;
         let id = tx.last_insert_rowid();
         let record = tx.query_row(
-            "SELECT id, parent_id, name, color, sort_order FROM folders WHERE id = ?1",
+            &format!("SELECT {FOLDER_COLS} FROM folders WHERE id = ?1"),
             params![id],
-            |r| {
-                Ok(FolderRecord {
-                    id: r.get(0)?,
-                    parent_id: r.get(1)?,
-                    name: r.get(2)?,
-                    color: r.get(3)?,
-                    sort_order: r.get(4)?,
-                })
-            },
+            folder_from_row,
         )?;
         tx.commit()?;
         Ok(record)
     }
 
-    pub fn delete_folder(&self, id: i64) -> Result<(), DbError> {
+    /// Klasörü alt klasörleriyle birlikte siler (R4.12, Saul kararı). Yalnız silinen ağaçtaki
+    /// klasörlerde olan ifadeler çöpe gider; ağacın dışında başka bir klasörde de olan ifadenin
+    /// yalnız bağı kopar. Geri almak için anlık görüntü döner (`restore_deleted_folders`).
+    pub fn delete_folder(&self, id: i64) -> Result<FolderDeleteSnapshot, DbError> {
         let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let tx = conn.transaction()?;
-        tx.execute(
-            "DELETE FROM phrase_folders WHERE folder_id = ?1",
-            params![id],
-        )?;
-        tx.execute(
-            "UPDATE phrases SET folder_id = (
-                SELECT pf.folder_id FROM phrase_folders pf WHERE pf.phrase_id = phrases.id ORDER BY pf.folder_id LIMIT 1
-             ), updated_at = datetime('now')
-             WHERE folder_id = ?1",
-            params![id],
-        )?;
-        // Alt klasörler silinmez; silinen klasörün üstüne bağlanır, yapı korunur (R4.11)
-        tx.execute(
-            "UPDATE folders SET parent_id = (SELECT parent_id FROM folders WHERE id = ?1)
-             WHERE parent_id = ?1",
-            params![id],
-        )?;
-        let affected = tx.execute("DELETE FROM folders WHERE id = ?1", params![id])?;
-        if affected == 0 {
+        let all: Vec<FolderRecord> = {
+            let mut stmt = tx.prepare(&format!("SELECT {FOLDER_COLS} FROM folders"))?;
+            let rows = stmt.query_map([], folder_from_row)?;
+            rows.collect::<Result<_, _>>()?
+        };
+        if !all.iter().any(|f| f.id == id) {
             return Err(DbError::NotFound(id));
+        }
+        // Üstten alta sıralı alt ağaç (geri yüklemede üst klasör önce eklenir)
+        let mut folders: Vec<FolderRecord> = Vec::new();
+        let mut queue = std::collections::VecDeque::from([id]);
+        let mut seen = std::collections::HashSet::new();
+        while let Some(cur) = queue.pop_front() {
+            if !seen.insert(cur) {
+                continue;
+            }
+            if let Some(f) = all.iter().find(|f| f.id == cur) {
+                folders.push(f.clone());
+            }
+            for child in all.iter().filter(|f| f.parent_id == Some(cur)) {
+                queue.push_back(child.id);
+            }
+        }
+        let subtree: std::collections::HashSet<i64> = folders.iter().map(|f| f.id).collect();
+
+        let all_links: Vec<(i64, i64)> = {
+            let mut stmt = tx.prepare("SELECT phrase_id, folder_id FROM phrase_folders")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+            rows.collect::<Result<_, _>>()?
+        };
+        let all_primary: Vec<(i64, i64)> = {
+            let mut stmt =
+                tx.prepare("SELECT id, folder_id FROM phrases WHERE folder_id IS NOT NULL")?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+            rows.collect::<Result<_, _>>()?
+        };
+        let links: Vec<(i64, i64)> = all_links
+            .iter()
+            .copied()
+            .filter(|(_, f)| subtree.contains(f))
+            .collect();
+        let primary: Vec<(i64, i64)> = all_primary
+            .iter()
+            .copied()
+            .filter(|(_, f)| subtree.contains(f))
+            .collect();
+
+        // Ağaçtaki ifadelerden, ağaç dışında bağı olmayanlar çöpe gider
+        let mut touched: Vec<i64> = links
+            .iter()
+            .chain(primary.iter())
+            .map(|&(p, _)| p)
+            .collect();
+        touched.sort_unstable();
+        touched.dedup();
+        let mut trashed = Vec::new();
+        for p in touched {
+            let outside = all_links
+                .iter()
+                .chain(all_primary.iter())
+                .any(|&(lp, lf)| lp == p && !subtree.contains(&lf));
+            let already_deleted: bool = tx.query_row(
+                "SELECT deleted_at IS NOT NULL FROM phrases WHERE id = ?1",
+                params![p],
+                |r| r.get(0),
+            )?;
+            if !outside && !already_deleted {
+                trashed.push(p);
+            }
+        }
+
+        for &f in &subtree {
+            tx.execute(
+                "DELETE FROM phrase_folders WHERE folder_id = ?1",
+                params![f],
+            )?;
+        }
+        for &(p, _) in &primary {
+            tx.execute(
+                "UPDATE phrases SET folder_id = (
+                    SELECT pf.folder_id FROM phrase_folders pf WHERE pf.phrase_id = phrases.id
+                    ORDER BY pf.folder_id LIMIT 1
+                 ), updated_at = datetime('now')
+                 WHERE id = ?1",
+                params![p],
+            )?;
+        }
+        for &p in &trashed {
+            tx.execute(
+                "UPDATE phrases SET deleted_at = datetime('now'), updated_at = datetime('now')
+                 WHERE id = ?1",
+                params![p],
+            )?;
+        }
+        for f in folders.iter().rev() {
+            tx.execute("DELETE FROM folders WHERE id = ?1", params![f.id])?;
+        }
+        tx.commit()?;
+        Ok(FolderDeleteSnapshot {
+            folders,
+            links,
+            primary,
+            trashed,
+        })
+    }
+
+    /// `delete_folder` ile silineni geri getirir (R4.12): klasörler aynı kimliklerle, bağlar ve
+    /// çöpe giden ifadeler. Arada kalıcı silinen ifadeler atlanır. Kimlik ya da kısaltma artık
+    /// kullanılıyorsa hiçbir şey değişmez, hata döner.
+    pub fn restore_deleted_folders(&self, snap: &FolderDeleteSnapshot) -> Result<(), DbError> {
+        let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let tx = conn.transaction()?;
+        let restored: std::collections::HashSet<i64> = snap.folders.iter().map(|f| f.id).collect();
+        for f in &snap.folders {
+            let taken: Option<i64> = tx
+                .query_row("SELECT id FROM folders WHERE id = ?1", params![f.id], |r| {
+                    r.get(0)
+                })
+                .optional()?;
+            if taken.is_some() {
+                return Err(DbError::InvalidInput(
+                    "Klasör zaten geri getirilmiş".to_string(),
+                ));
+            }
+            if let Some(abbr) = f.abbr.as_deref() {
+                Self::ensure_unique_abbr_tx(&tx, abbr, AbbrOwner::New)?;
+            }
+            // Üst klasör geri getirilenlerden değilse ve artık yoksa en üste eklenir
+            let parent = match f.parent_id {
+                Some(p) if restored.contains(&p) => Some(p),
+                Some(p) => tx
+                    .query_row("SELECT id FROM folders WHERE id = ?1", params![p], |r| {
+                        r.get::<_, i64>(0)
+                    })
+                    .optional()?,
+                None => None,
+            };
+            tx.execute(
+                "INSERT INTO folders (id, parent_id, name, color, sort_order, abbr)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![f.id, parent, f.name, f.color, f.sort_order, f.abbr],
+            )?;
+        }
+        for &(p, f) in &snap.links {
+            tx.execute(
+                "INSERT OR IGNORE INTO phrase_folders (phrase_id, folder_id)
+                 SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM phrases WHERE id = ?1)",
+                params![p, f],
+            )?;
+        }
+        for &(p, f) in &snap.primary {
+            tx.execute(
+                "UPDATE phrases SET folder_id = ?2, updated_at = datetime('now') WHERE id = ?1",
+                params![p, f],
+            )?;
+        }
+        for &p in &snap.trashed {
+            tx.execute(
+                "UPDATE phrases SET deleted_at = NULL, updated_at = datetime('now')
+                 WHERE id = ?1 AND deleted_at IS NOT NULL",
+                params![p],
+            )?;
         }
         tx.commit()?;
         Ok(())
+    }
+
+    /// Klasör kısaltmasını ayarlar ya da (`None`/boş) kaldırır (R4.12). İfade ve klasör
+    /// kısaltmaları tek ad alanıdır.
+    pub fn set_folder_abbr(&self, id: i64, abbr: Option<&str>) -> Result<FolderRecord, DbError> {
+        let mut conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let tx = conn.transaction()?;
+        let value = abbr.map(str::trim).filter(|a| !a.is_empty());
+        if let Some(a) = value {
+            if a.chars().any(char::is_whitespace) {
+                return Err(DbError::InvalidInput(
+                    "Kısaltmada boşluk olamaz".to_string(),
+                ));
+            }
+            Self::ensure_unique_abbr_tx(&tx, a, AbbrOwner::Folder(id))?;
+        }
+        let affected = tx.execute(
+            "UPDATE folders SET abbr = ?1, updated_at = datetime('now') WHERE id = ?2",
+            params![value, id],
+        )?;
+        if affected == 0 {
+            return Err(DbError::NotFound(id));
+        }
+        let rec = tx.query_row(
+            &format!("SELECT {FOLDER_COLS} FROM folders WHERE id = ?1"),
+            params![id],
+            folder_from_row,
+        )?;
+        tx.commit()?;
+        Ok(rec)
     }
 
     /// Klasörü başka bir klasörün altına (ya da `None` ile en üste) taşır (R4.11).
@@ -1174,17 +1558,9 @@ impl Storage {
             params![next_name, next_color, id],
         )?;
         let updated = tx.query_row(
-            "SELECT id, parent_id, name, color, sort_order FROM folders WHERE id = ?1",
+            &format!("SELECT {FOLDER_COLS} FROM folders WHERE id = ?1"),
             params![id],
-            |r| {
-                Ok(FolderRecord {
-                    id: r.get(0)?,
-                    parent_id: r.get(1)?,
-                    name: r.get(2)?,
-                    color: r.get(3)?,
-                    sort_order: r.get(4)?,
-                })
-            },
+            folder_from_row,
         )?;
         tx.commit()?;
         Ok(updated)
@@ -1897,7 +2273,7 @@ mod tests {
     }
 
     #[test]
-    fn klasor_tasima_dongu_engeli_ve_silmede_yapi_korunur() {
+    fn klasor_tasima_dongu_engeli_ve_silmede_alt_klasorler_gider() {
         let dir = TempDir::new().unwrap();
         let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
         let a = storage.create_folder("Liderler", None, None).unwrap();
@@ -1926,9 +2302,243 @@ mod tests {
         storage.move_folder(c.id, Some(b.id)).unwrap();
         assert_eq!(parent_of(c.id), Some(b.id));
 
-        // Ortadaki silinince alt klasör onun üstüne bağlanır
+        // R4.12: ortadaki silinince alt klasörü de silinir, üstü kalır
         storage.delete_folder(b.id).unwrap();
-        assert_eq!(parent_of(c.id), Some(a.id));
+        let ids: Vec<i64> = storage
+            .list_folders()
+            .unwrap()
+            .iter()
+            .map(|f| f.id)
+            .collect();
+        assert_eq!(ids, vec![a.id]);
+    }
+
+    fn upd_from(p: &PhraseRecord) -> UpdatePhrase {
+        UpdatePhrase {
+            id: p.id,
+            abbr: p.abbr.clone(),
+            content: p.content.clone(),
+            content_html: p.content_html.clone(),
+            description: p.description.clone(),
+            folder_id: p.folder_id,
+            folder_ids: p.folder_ids.clone(),
+            case_mode: p.case_mode,
+            shortcut: p.shortcut.clone(),
+            enabled: p.enabled,
+            tags: p.tags.clone(),
+        }
+    }
+
+    fn phrase_in(storage: &Storage, abbr: &str, content: &str, folders: &[i64]) -> PhraseRecord {
+        storage
+            .create_phrase(&NewPhrase {
+                abbr: abbr.to_string(),
+                content: content.to_string(),
+                content_html: None,
+                description: String::new(),
+                folder_id: folders.first().copied(),
+                folder_ids: folders.to_vec(),
+                case_mode: CaseMode::KeepOriginal,
+                shortcut: None,
+                tags: vec![],
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn klasor_silme_agaci_cope_atar_ve_geri_alinir() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let a = storage.create_folder("Liderler", None, Some("c3")).unwrap();
+        let b = storage
+            .create_folder("Dışişleri", Some(a.id), None)
+            .unwrap();
+        let other = storage.create_folder("Ekonomi", None, None).unwrap();
+        storage.set_folder_abbr(b.id, Some("dışk")).unwrap();
+        let p1 = phrase_in(&storage, "p1", "bir", &[a.id]);
+        let p2 = phrase_in(&storage, "p2", "iki", &[b.id]);
+        let p3 = phrase_in(&storage, "p3", "üç", &[a.id, b.id]); // ağacın içinde iki klasör
+        let p4 = phrase_in(&storage, "p4", "dört", &[b.id, other.id]); // ağaç dışında da var
+        let live = |s: &Storage| -> Vec<i64> {
+            let mut v: Vec<i64> = s
+                .list_phrases(false)
+                .unwrap()
+                .iter()
+                .map(|p| p.id)
+                .collect();
+            v.sort_unstable();
+            v
+        };
+
+        let snap = storage.delete_folder(a.id).unwrap();
+        assert_eq!(
+            snap.folders.iter().map(|f| f.id).collect::<Vec<_>>(),
+            vec![a.id, b.id]
+        );
+        let mut trashed = snap.trashed.clone();
+        trashed.sort_unstable();
+        assert_eq!(trashed, vec![p1.id, p2.id, p3.id]);
+        assert_eq!(live(&storage), vec![p4.id]);
+        let p4_now = storage.get_phrase(p4.id).unwrap().unwrap();
+        assert_eq!(p4_now.folder_ids, vec![other.id]);
+        assert_eq!(p4_now.folder_id, Some(other.id));
+        assert_eq!(storage.list_folders().unwrap().len(), 1);
+
+        // Geri al: aynı kimlikler, renk, kısaltma, bağlar, çöptekiler
+        storage.restore_deleted_folders(&snap).unwrap();
+        let folders = storage.list_folders().unwrap();
+        let rb = folders.iter().find(|f| f.id == b.id).unwrap();
+        assert_eq!(rb.parent_id, Some(a.id));
+        assert_eq!(rb.abbr.as_deref(), Some("dışk"));
+        assert_eq!(
+            folders
+                .iter()
+                .find(|f| f.id == a.id)
+                .unwrap()
+                .color
+                .as_deref(),
+            Some("c3")
+        );
+        assert_eq!(live(&storage), vec![p1.id, p2.id, p3.id, p4.id]);
+        let mut p3_folders = storage.get_phrase(p3.id).unwrap().unwrap().folder_ids;
+        p3_folders.sort_unstable();
+        assert_eq!(p3_folders, vec![a.id, b.id]);
+        let mut p4_folders = storage.get_phrase(p4.id).unwrap().unwrap().folder_ids;
+        p4_folders.sort_unstable();
+        let mut want = vec![b.id, other.id];
+        want.sort_unstable();
+        assert_eq!(p4_folders, want);
+
+        // İkinci kez geri alma bir şey değiştirmez, hata döner
+        assert!(storage.restore_deleted_folders(&snap).is_err());
+        assert_eq!(storage.list_folders().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn klasor_silme_once_copteki_ifadeyi_geri_getirmez() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let a = storage.create_folder("A", None, None).unwrap();
+        let p = phrase_in(&storage, "eski", "x", &[a.id]);
+        storage.soft_delete_phrase(p.id).unwrap();
+        let snap = storage.delete_folder(a.id).unwrap();
+        assert!(snap.trashed.is_empty());
+        storage.restore_deleted_folders(&snap).unwrap();
+        assert!(storage.list_phrases(false).unwrap().is_empty());
+    }
+
+    #[test]
+    fn klasor_kisaltmasi_ifadelerle_ayni_ad_alaninda() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let a = storage.create_folder("A", None, None).unwrap();
+        let b = storage.create_folder("B", None, None).unwrap();
+        phrase_in(&storage, "slm", "selam", &[]);
+        assert!(storage.set_folder_abbr(a.id, Some("SLM")).is_err());
+        assert!(storage.set_folder_abbr(a.id, Some("iki kelime")).is_err());
+        assert_eq!(
+            storage
+                .set_folder_abbr(a.id, Some(" klsr "))
+                .unwrap()
+                .abbr
+                .as_deref(),
+            Some("klsr")
+        );
+        // Kendi kısaltmasını yeniden kaydetmek çakışma değildir
+        storage.set_folder_abbr(a.id, Some("klsr")).unwrap();
+        assert!(storage.set_folder_abbr(b.id, Some("KLSR")).is_err());
+        let err = storage
+            .create_phrase(&NewPhrase {
+                abbr: "klsr".to_string(),
+                content: "x".to_string(),
+                content_html: None,
+                description: String::new(),
+                folder_id: None,
+                folder_ids: vec![],
+                case_mode: CaseMode::KeepOriginal,
+                shortcut: None,
+                tags: vec![],
+            })
+            .unwrap_err();
+        assert!(err.to_string().contains("klasör"));
+        assert_eq!(
+            storage.set_folder_abbr(a.id, Some("  ")).unwrap().abbr,
+            None
+        );
+    }
+
+    #[test]
+    fn klasor_kisaltmasi_icerigi_ayara_gore_birlesir() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let a = storage.create_folder("A", None, None).unwrap();
+        let b = storage.create_folder("B", Some(a.id), None).unwrap();
+        let p1 = phrase_in(&storage, "p1", "bir", &[a.id]);
+        phrase_in(&storage, "p2", "iki", &[b.id]);
+        phrase_in(&storage, "p3", "üç", &[a.id, b.id]); // bir kez yazılır
+        let off = phrase_in(&storage, "p4", "kapalı", &[a.id]);
+        let mut upd = upd_from(&off);
+        upd.enabled = false;
+        storage.update_phrase(&upd).unwrap();
+        storage.set_folder_abbr(a.id, Some("hepsi")).unwrap();
+        let folder_entry = |s: &Storage| {
+            s.load_matcher_entries()
+                .unwrap()
+                .into_iter()
+                .find(|e| e.id == -a.id)
+                .unwrap()
+        };
+
+        let e = folder_entry(&storage);
+        assert_eq!(e.abbr, "hepsi");
+        assert_eq!(
+            e.content,
+            "bir
+iki
+üç"
+        );
+        assert_eq!(e.content_html, None);
+        assert!(e.app_rules.is_empty());
+
+        storage
+            .set_setting(FOLDER_ABBR_SEPARATOR_KEY, "blank_line")
+            .unwrap();
+        storage
+            .set_setting(FOLDER_ABBR_SUBFOLDERS_KEY, "false")
+            .unwrap();
+        assert_eq!(
+            folder_entry(&storage).content,
+            "bir
+
+üç"
+        );
+        storage
+            .set_setting(FOLDER_ABBR_SEPARATOR_KEY, "space")
+            .unwrap();
+        assert_eq!(folder_entry(&storage).content, "bir üç");
+
+        // Biçimli ifade varsa diğerleri HTML'e çevrilip birleşir
+        let mut rich = upd_from(&p1);
+        rich.content_html = Some("<b>bir</b>".to_string());
+        storage.update_phrase(&rich).unwrap();
+        storage
+            .set_setting(FOLDER_ABBR_SEPARATOR_KEY, "new_line")
+            .unwrap();
+        assert_eq!(
+            folder_entry(&storage).content_html.as_deref(),
+            Some("<b>bir</b><br>üç")
+        );
+
+        // Boş klasörün girişi olmaz; kullanım sayacına yazılmaz
+        let empty = storage.create_folder("Boş", None, None).unwrap();
+        storage.set_folder_abbr(empty.id, Some("bos")).unwrap();
+        assert!(!storage
+            .load_matcher_entries()
+            .unwrap()
+            .iter()
+            .any(|e| e.id == -empty.id));
+        storage.record_usage(-a.id, Some("x.exe")).unwrap();
+        assert_eq!(storage.get_usage_stats().unwrap().total_count, 0);
     }
 
     #[test]

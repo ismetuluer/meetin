@@ -541,6 +541,16 @@ html.has-mica-backdrop .fluent-detail-col {
   text-align: left;
 }
 
+.folder-abbr-chip {
+  flex: none;
+  height: 18px;
+  font-size: 10.5px;
+}
+
+.folder-item:focus {
+  outline: none;
+}
+
 .folder-del-x {
   border: none;
   background: transparent;

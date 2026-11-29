@@ -167,6 +167,16 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
 
 - **Hedef:** `gif/` klasöründeki 72 örneğin tarzında (sade, tek renk, yaylı) küçük etkileşim animasyonları. Kod kopyalanmaz, ortak yay altyapısı (R3.0) ve §11.4 renk rolleriyle yeniden yazılır. Hangisinin nerede kullanılacağı Saul ile birlikte seçilir; seçilenler bu maddeye alt adım olarak eklenir.
 - **Ajan:** Sonnet (bileşen başına ayrı görev, sırayla) · Opus denetim.
+- **Seçim (Saul, 2026-11-29, `gif/1.gif` = 04, `gif/2.gif` = 05):**
+  - [ ] Stagger Rows (05-26): klasör/görünüm değişince ifade satırları sırayla kayarak gelir.
+  - [ ] Cart Badge (05-11): ifade klasöre bırakılınca klasör sayısı zıplayarak artar.
+  - [ ] Code Shake (05-24): kısaltma çakışmasında kısaltma kutusu sallanır.
+  - [ ] Rubber Search (04-28): arama kutusu odaklanınca yaylı genişler.
+  - [ ] Copy Button (05-10): pano geçmişinde kopyala düğmesi tike dönüşür.
+  - [ ] Stretch Toggle (04-07): aç/kapa anahtarının topu kayarken esner.
+  - [ ] Hold to Confirm (05-28): "Çöp kutusunu boşalt" basılı tutularak onaylanır.
+  - [ ] Odometer (04-29): haftalık genişletme sayısı dönerek değişir.
+  - Hepsi `prefers-reduced-motion` ile kapalı, ortak `--yay-*` belirteçleri.
 
 ### [x] R3.1 · İfade listesi — v1.5.8
 
@@ -363,6 +373,20 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - **Bilinen:** Sağ tıktaki Taşı/Kopyala alt menüleri ve formdaki klasör seçici klasörleri düz liste gösterir.
 
 ---
+
+### [ ] R4.12 · Klavye ile silme/geri alma, F2, klasör kısaltması — v1.5.25
+
+- **İstek (Saul, 2026-11-29):** Klasör ya da ifade Delete tuşuyla silinir, Ctrl+Z ile geri alınır. Klasör adı F2 ile değiştirilir. Klasöre kısaltma atanır; yazınca klasördeki ifadelerin hepsi yazılır. Yayın ve elle deneme kalan işler bitince toplu yapılacak.
+- **Kararlar (Saul):** Silmede onay sorulmaz, Geri al yeter. Klasör silinince alt klasörleri de silinir ve ifadeleri çöpe gider (v1.5.23'teki "alt klasörler bir üste çıkar" kaldırılır). Silinen ağacın dışında başka bir klasörde de olan ifade çöpe gitmez, yalnız bağı kopar. Klasör kısaltmasının biçimi (ayraç, alt klasörler dahil mi) Ayarlar'dan seçilir.
+- **Ajan:** Opus (DB anlık görüntü + geri yükleme, eşleyici) · Sonnet (klavye, F2, ayar ve klasör formu arayüzü) · Opus denetim.
+
+### [ ] R4.13 · Kalan işler (Saul seçimi, 2026-11-29)
+
+- [ ] Sağ tık Taşı/Kopyala alt menüleri ve formdaki klasör seçici ağaç (girintili) gösterir.
+- [ ] Pencere boyutu değişirken sütunlar gecikmeden izler.
+- [ ] R4.6 yapıştırma: donmuş program varken "v" yazma sorunu (doğrulama Saul'un askıda pencere denemesine kalır).
+  - **Aday düzeltme (Opus, doğrulanmadı):** Ctrl+V artık sabit 30 ms değil, hedef program panoyu okumaya başlayana kadar basılı tutulur (en az 30, en çok 400 ms; `PasteHold`, `clipboard.rs` `hold_until_render`). Amaç: sistem yavaşken hedef V'yi işlediğinde Ctrl'nin hâlâ basılı olması. Birim testi var; gerçek etkisi Saul'un askıda pencere (hung2.ps1) denemesiyle ölçülecek. İşe yaramazsa geri alınır.
+- [ ] R3.0g seçilen 8 mikro animasyon.
 
 ## Açık kararlar (Saul)
 

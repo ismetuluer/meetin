@@ -492,6 +492,7 @@ fn uat_mee_zip_rich_media_round_trip_and_integrity() {
         name: "Kurumsal Şablonlar".to_string(),
         color: Some("c3".to_string()),
         sort_order: 1,
+        abbr: None,
     }];
     let phrases = vec![PhraseRecord {
         id: 1,

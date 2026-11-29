@@ -64,12 +64,18 @@ interface StudioSidebarProps {
   setRenamingFolderId: Dispatch<SetStateAction<number | null>>;
   renameFolderDraft: string;
   setRenameFolderDraft: Dispatch<SetStateAction<string>>;
+  /** Klasör kısaltması satır içi kutusu (R4.12) */
+  abbrFolderId: number | null;
+  setAbbrFolderId: Dispatch<SetStateAction<number | null>>;
+  abbrFolderDraft: string;
+  setAbbrFolderDraft: Dispatch<SetStateAction<string>>;
+  handleSetFolderAbbr: (id: number, abbr: string) => Promise<void>;
   setContextMenu: Dispatch<SetStateAction<ContextMenuState>>;
   handleCreateFolder: (e: FormEvent) => Promise<void>;
   handleFolderDrop: (folderId: number, ids: number[], copy: boolean) => Promise<void>;
   handleBulkDelete: (ids: number[]) => Promise<void>;
   handleUpdateFolder: (id: number, name: string | null, color: string | null) => Promise<void>;
-  handleDeleteFolder: (id: number) => Promise<void>;
+  handleDeleteFolder: (id: number) => void;
   onOpenHelp: () => void;
   onOpenSettings: () => void;
 }
@@ -106,6 +112,11 @@ export function StudioSidebar({
   setRenamingFolderId,
   renameFolderDraft,
   setRenameFolderDraft,
+  abbrFolderId,
+  setAbbrFolderId,
+  abbrFolderDraft,
+  setAbbrFolderDraft,
+  handleSetFolderAbbr,
   setContextMenu,
   handleCreateFolder,
   handleFolderDrop,
@@ -214,8 +225,10 @@ export function StudioSidebar({
       <div key={folder.id} className="folder-node">
         <div
           title={`${folder.name} · ${t("studio.folderHint")}`}
+          data-folder-id={folder.id}
+          tabIndex={-1}
           style={{ "--folder-depth": node.depth } as CSSProperties}
-          draggable={renamingFolderId !== folder.id}
+          draggable={renamingFolderId !== folder.id && abbrFolderId !== folder.id}
           className={`nav-item folder-item ${isActive ? "is-active" : ""} ${isDropTarget ? "is-drop-target" : ""} ${flashFolderId === folder.id ? "is-flash" : ""}`}
           onDragStart={(e) => {
             dragFolderRef.current = folder.id;
@@ -320,6 +333,29 @@ export function StudioSidebar({
                 aria-label={t("studio.ctxRenameFolder")}
               />
             </form>
+          ) : abbrFolderId === folder.id ? (
+            <form
+              className="inline-folder-form"
+              style={{ flex: 1 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSetFolderAbbr(folder.id, abbrFolderDraft);
+              }}
+            >
+              <input
+                className="input"
+                autoFocus
+                value={abbrFolderDraft}
+                onChange={(e) => setAbbrFolderDraft(e.target.value)}
+                onBlur={() => setAbbrFolderId(null)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setAbbrFolderId(null);
+                }}
+                placeholder={t("studio.folderAbbrPlaceholder")}
+                aria-label={t("studio.folderAbbrPlaceholder")}
+                spellCheck={false}
+              />
+            </form>
           ) : (
             <>
               {hasChildren ? (
@@ -360,6 +396,16 @@ export function StudioSidebar({
                     />
                   </svg>
                   <span className="nav-text">{folder.name}</span>
+                  {folder.abbr && (
+                    <span
+                      className="abbr-chip folder-abbr-chip"
+                      role="img"
+                      title={t("studio.folderAbbrTip")}
+                      aria-label={`${t("studio.folderAbbrTip")}: ${folder.abbr}`}
+                    >
+                      {folder.abbr}
+                    </span>
+                  )}
                 </span>
                 <span className="nav-count">{count}</span>
               </button>

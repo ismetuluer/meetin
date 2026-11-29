@@ -16,6 +16,14 @@ import { StudioContextMenu } from "./StudioContextMenu";
 import { StudioEditor } from "./StudioEditor";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
 import { canMoveFolder, descendantFolderIds, phraseFolderIds } from "./folderTree";
+import {
+  INITIAL_FOCUS,
+  focusInfoFromTarget,
+  resolveDeleteTarget,
+  resolveRenameTarget,
+  shouldHandleGlobalKey,
+  type FocusInfo,
+} from "./keyboardTargets";
 import { StudioPhraseList } from "./StudioPhraseList";
 import { StudioSidebar, type DragHint } from "./StudioSidebar";
 import { StudioTopbar } from "./StudioTopbar";
@@ -53,6 +61,7 @@ import type {
   CaseMode,
   CaseModeChange,
   CsvImportSummary,
+  FolderDeleteSnapshot,
   FolderRecord,
   ImportedPhraseItem,
   PhraseRecord,
@@ -147,6 +156,11 @@ export function StudioView() {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
   const [renamingFolderId, setRenamingFolderId] = useState<number | null>(null);
   const [renameFolderDraft, setRenameFolderDraft] = useState("");
+  /** Klasör kısaltması satır içi kutusu (R4.12) */
+  const [abbrFolderId, setAbbrFolderId] = useState<number | null>(null);
+  const [abbrFolderDraft, setAbbrFolderDraft] = useState("");
+  /** Delete ve F2 için son odaklanılan ya da tıklanan bölge (R4.12) */
+  const focusRef = useRef<FocusInfo>(INITIAL_FOCUS);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
 
   const [csvImport, setCsvImport] = useState<{ file: File | null } | null>(null);
@@ -437,6 +451,57 @@ export function StudioView() {
     closeMenus,
   });
 
+  // Delete: odaktaki klasörü ya da seçili ifadeleri siler; F2: klasörü adlandırır; Ctrl+Z: son
+  // silmeyi geri alır. Yazı alanlarında ve açık pencerelerde çalışmaz (R4.12).
+  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    keyHandlerRef.current = (e) => {
+      if (e.repeat || e.defaultPrevented || !shouldHandleGlobalKey(e.target)) return;
+      const modalOpen =
+        showPalette ||
+        showOnboarding ||
+        exportRequest !== null ||
+        csvImport !== null ||
+        showBulkModal ||
+        importPreview !== null ||
+        editor.pendingDiscard !== null;
+      if (pageMode !== "studio" || modalOpen) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+        if (!activeUndo) return;
+        e.preventDefault();
+        void handleUndo();
+      } else if (e.key === "F2") {
+        const id = resolveRenameTarget(focusRef.current);
+        const folder = id === null ? undefined : folders.find((f) => f.id === id);
+        if (!folder) return;
+        e.preventDefault();
+        setRenamingFolderId(folder.id);
+        setRenameFolderDraft(folder.name);
+      } else if (e.key === "Delete") {
+        const target = resolveDeleteTarget(
+          focusRef.current,
+          selection.ids,
+          draft?.id ?? null,
+          listSelectable,
+        );
+        if (!target) return;
+        e.preventDefault();
+        if (target.kind === "folder") {
+          void handleDeleteFolder(target.id);
+        } else if (draft?.id != null && editor.isDirty && target.ids.includes(draft.id)) {
+          guardRef.current(() => void handleBulkDelete(target.ids));
+        } else {
+          void handleBulkDelete(target.ids);
+        }
+      }
+    };
+  });
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => keyHandlerRef.current(e);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const filteredClipboard = useMemo(
     () => filterClipboardItems(clipboardItems, query),
     [clipboardItems, query],
@@ -491,17 +556,52 @@ export function StudioView() {
     }
   }
 
-  async function handleDeleteFolder(id: number) {
+  /**
+   * Klasörü alt klasörleriyle siler; bildirimdeki "Geri al" ve Ctrl+Z geri getirir (R4.12).
+   * Açık ifadede kaydedilmemiş değişiklik varsa önce sorulur: ifade çöpe gidebilir.
+   */
+  function handleDeleteFolder(id: number) {
+    if (editor.isDirty) guardRef.current(() => void deleteFolderNow(id));
+    else void deleteFolderNow(id);
+  }
+
+  async function deleteFolderNow(id: number) {
     setError(null);
-    const hadSubfolders = folders.some((f) => f.parent_id === id);
+    const subtree = descendantFolderIds(folders, id);
     try {
-      await invoke("delete_folder", { id });
-      if (view.kind === "folder" && view.folderId === id) {
+      const snapshot = await invoke<FolderDeleteSnapshot>("delete_folder", { id });
+      if (view.kind === "folder" && subtree.has(view.folderId)) {
         setView({ kind: "all" });
       }
+      setExpandedFolders((prev) => new Set([...prev].filter((fid) => !subtree.has(fid))));
+      if (draft?.id != null && snapshot.trashed.includes(draft.id)) setDraft(null);
       await loadAll();
-      // Alt klasörler silinmez, bir üst düzeye çıkar (R4.11)
-      if (hadSubfolders) setNotice(t("studio.folderDeletedSubUp"));
+      const count = snapshot.trashed.length;
+      const text = count > 0 ? t("studio.folderDeletedTrash", { count }) : t("studio.folderDeleted");
+      setUndoAction({
+        text,
+        run: async () => {
+          await invoke("restore_deleted_folders", { snapshot });
+          await loadAll();
+          setNotice(t("studio.folderRestored"));
+        },
+      });
+      setNotice(text);
+    } catch (err) {
+      setError(t("error.generic", { message: String(err) }));
+    }
+  }
+
+  /** Klasör kısaltmasını atar; boş değer kaldırır (R4.12) */
+  async function handleSetFolderAbbr(id: number, abbr: string) {
+    setError(null);
+    const value = abbr.trim();
+    try {
+      await invoke<FolderRecord>("set_folder_abbr", { id, abbr: value === "" ? null : value });
+      setAbbrFolderId(null);
+      setAbbrFolderDraft("");
+      await loadAll();
+      setNotice(t(value === "" ? "studio.folderAbbrCleared" : "studio.folderAbbrSaved"));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }
@@ -890,6 +990,12 @@ export function StudioView() {
         />
       ) : (
         <div
+          onFocusCapture={(e) => {
+            focusRef.current = focusInfoFromTarget(e.target) ?? focusRef.current;
+          }}
+          onMouseDownCapture={(e) => {
+            focusRef.current = focusInfoFromTarget(e.target) ?? focusRef.current;
+          }}
           className={`fluent-workspace ${sidebarCollapsed ? "is-sidebar-collapsed" : ""} ${wideView ? "is-wide-view" : ""} ${editorCollapsed ? "is-editor-collapsed" : ""}`}
           style={
             {
@@ -929,6 +1035,11 @@ export function StudioView() {
             setRenamingFolderId={setRenamingFolderId}
             renameFolderDraft={renameFolderDraft}
             setRenameFolderDraft={setRenameFolderDraft}
+            abbrFolderId={abbrFolderId}
+            setAbbrFolderId={setAbbrFolderId}
+            abbrFolderDraft={abbrFolderDraft}
+            setAbbrFolderDraft={setAbbrFolderDraft}
+            handleSetFolderAbbr={handleSetFolderAbbr}
             setContextMenu={setContextMenu}
             handleCreateFolder={handleCreateFolder}
             handleFolderDrop={handleFolderDrop}
@@ -1111,6 +1222,8 @@ export function StudioView() {
           handleDeleteFolder={handleDeleteFolder}
           setRenamingFolderId={setRenamingFolderId}
           setRenameFolderDraft={setRenameFolderDraft}
+          setAbbrFolderId={setAbbrFolderId}
+          setAbbrFolderDraft={setAbbrFolderDraft}
           startNewFolder={startNewFolder}
           loadAll={loadAll}
           setError={setError}
