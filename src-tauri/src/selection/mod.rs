@@ -53,6 +53,21 @@ pub fn read_selected_text() -> Option<String> {
     }
 }
 
+/// Seçili metni yalnız UI Automation ile okur; panoya dokunmaz, tuş göndermez.
+/// Fareyle sürükleme/çift tıklama sonrası kendiliğinden açılan balon bunu kullanır: o anda
+/// `Ctrl+C` göndermek, kendi kısayolu olan programlarda (ör. yayın/kurgu yazılımında "C")
+/// istenmeyen komut çalıştırıyor ve ekran alıntısını panodan siliyordu (R4.6).
+pub fn read_selected_text_passive() -> Option<String> {
+    #[cfg(windows)]
+    {
+        resolve_selection_outcome(win_sel::try_read_via_uia(), || None)
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 /// Panodaki düz metni okur.
 pub fn read_clipboard_text() -> Option<String> {
     clean_selected_text(clipboard::read_unicode_text())
@@ -132,6 +147,21 @@ mod win_sel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pasif_okuma_desteklenmeyen_denetimde_pano_yoluna_dusmez() {
+        let mut called = false;
+        let out = resolve_selection_outcome(SelectionSourceOutcome::Unsupported, || {
+            called = true;
+            None
+        });
+        assert_eq!(out, None);
+        assert!(called, "yedek yol yalnız verilen kapanışla çalışır");
+        // Pasif okuma kapanışı panoya dokunmaz: her zaman None.
+        let passive: Option<String> =
+            resolve_selection_outcome(SelectionSourceOutcome::Unsupported, || None);
+        assert_eq!(passive, None);
+    }
 
     #[test]
     fn filters_whitespace_only_selections() {

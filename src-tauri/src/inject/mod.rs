@@ -25,6 +25,15 @@ pub const CLIPBOARD_PREFERRED_PROCESSES: &[&str] = &["notepad.exe"];
 /// `Ctrl+Shift+V` ile yapıştırma isteyen terminal işlemleri (§3.4).
 pub const CTRL_SHIFT_V_PROCESSES: &[&str] = &["windowsterminal.exe", "wt.exe"];
 
+/// Pano okunmadığında metnin tuş olaylarıyla yazılıp yazılamayacağı (R4.6).
+pub fn typing_fallback_allowed(process_name: Option<&str>) -> bool {
+    !process_name.is_some_and(|p| {
+        CLIPBOARD_PREFERRED_PROCESSES
+            .iter()
+            .any(|&c| c.eq_ignore_ascii_case(p))
+    })
+}
+
 /// Hedef program için pano yapıştırma yöntemi seçilip seçilmeyeceğini belirler.
 pub fn should_use_clipboard(text_char_len: usize, process_name: Option<&str>) -> bool {
     if text_char_len > SHORT_TEXT_THRESHOLD {
@@ -60,6 +69,9 @@ pub enum InjectError {
     ClipboardBusy,
     #[error("Windows API hatası: {0}")]
     Win32(String),
+    /// Yapıştırma tuşuna rağmen hedef program panoyu okumadı (R4.6); metin yazılmadı.
+    #[error("Hedef program panoyu okumadı")]
+    PasteNotRead,
 }
 
 impl InjectError {
@@ -83,6 +95,14 @@ impl InjectError {
                     ("op", Field::Code(op)),
                     ("kind", Field::Code("win32")),
                     ("detail", Field::Sys(msg.clone())),
+                ],
+            ),
+            InjectError::PasteNotRead => event(
+                Level::Warn,
+                "inject.failed",
+                &[
+                    ("op", Field::Code(op)),
+                    ("kind", Field::Code("paste_not_read")),
                 ],
             ),
         }
@@ -354,13 +374,13 @@ pub fn inject_resolved(
             if trig != '\n' && trig != '\r' && trig != '\t' && !has_html {
                 let mut full = plain.to_string();
                 full.push(trig);
-                clipboard::paste_rich_preserving_clipboard(&full, None, shortcut)?;
+                paste_or_type(&full, None, shortcut, process_name)?;
             } else {
-                clipboard::paste_rich_preserving_clipboard(plain, html, shortcut)?;
+                paste_or_type(plain, html, shortcut, process_name)?;
                 send_single_trigger(trig)?;
             }
         } else {
-            clipboard::paste_rich_preserving_clipboard(plain, html, shortcut)?;
+            paste_or_type(plain, html, shortcut, process_name)?;
         }
     } else {
         if abbr_char_len > 0 {
@@ -385,6 +405,30 @@ pub fn inject_resolved(
     }
 
     Ok(())
+}
+
+/// Panodan yapıştırır; hedef panoyu okumadıysa (R4.6) aynı metni tuş olaylarıyla yazar.
+/// Böylece kısaltma silinip yerine hiçbir şey gelmemesi ve ardından Backspace ile "geri al"ın
+/// yazılmamış metin kadar karakteri (önceki satırdan) silmesi önlenir.
+/// Tuş olaylarını karıştıran programlarda (`CLIPBOARD_PREFERRED_PROCESSES`) yedek yazma
+/// yapılmaz; hata döner ve geri alma kaydı tutulmaz.
+fn paste_or_type(
+    text: &str,
+    html: Option<&str>,
+    shortcut: PasteShortcut,
+    process_name: Option<&str>,
+) -> Result<(), InjectError> {
+    match clipboard::paste_rich_preserving_clipboard(text, html, shortcut) {
+        Err(InjectError::PasteNotRead) if typing_fallback_allowed(process_name) => {
+            crate::logging::event(
+                crate::logging::Level::Warn,
+                "inject.paste_typed_fallback",
+                &[],
+            );
+            send_steps(&build_text_steps_without_trigger(0, text))
+        }
+        other => other,
+    }
 }
 
 /// Geriye dönük uyumlu düz metin genişletme sarmalayıcısı.
@@ -568,6 +612,9 @@ mod tests {
 
     #[test]
     fn notepad_uses_clipboard_strategy_even_for_short_text() {
+        assert!(!typing_fallback_allowed(Some("Notepad.exe")));
+        assert!(typing_fallback_allowed(Some("Delphi7App.exe")));
+        assert!(typing_fallback_allowed(None));
         assert!(should_use_clipboard(20, Some("Notepad.exe")));
         assert!(should_use_clipboard(20, Some("notepad.exe")));
         assert!(!should_use_clipboard(20, Some("WINWORD.EXE")));

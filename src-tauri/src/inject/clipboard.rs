@@ -422,8 +422,12 @@ mod win_clip {
         Ok(())
     }
 
-    /// Hedef program panoyu okuyana (ve kısa bir sessizlik olana) kadar bekler.
-    fn wait_for_render() {
+    /// Panoya içerik konduktan sonra yapıştırma tuşundan önceki bekleme.
+    const PASTE_SETTLE: Duration = Duration::from_millis(120);
+
+    /// Hedef program panoyu okuyana (ve kısa bir sessizlik olana) kadar bekler. Hedef hiç
+    /// okumadıysa `false` döner.
+    fn wait_for_render() -> bool {
         let started = Instant::now();
         let mut wait = RenderWait::new(started);
         let mut seen = 0u32;
@@ -454,6 +458,7 @@ mod win_clip {
                 )],
             );
         }
+        seen > 0
     }
 
     fn register_format(name: &str) -> u32 {
@@ -594,11 +599,15 @@ mod win_clip {
         let paste_res = match owner_hwnd() {
             Some(owner) => {
                 offer_delayed(owner, build_payload(plain, html))?;
+                // Hedef pano değişikliğini işlesin diye kısa bekleme (R4.6): yeni Not Defteri
+                // gibi programlar Ctrl+V'yi değişiklik bildiriminden önce alınca panoyu hiç
+                // okumuyordu (aralıklı genişletmelerde 5'te 3); beklemeyle 14'te 0.
+                thread::sleep(PASTE_SETTLE);
                 let r = send_paste_keys(shortcut, hold_until_render);
-                if r.is_ok() {
-                    wait_for_render();
+                match r {
+                    Ok(()) if !wait_for_render() => Err(InjectError::PasteNotRead),
+                    other => other,
                 }
-                r
             }
             None => {
                 // Sahip penceresi kurulamadıysa eski yöntem: doğrudan yaz, kısa bekle.

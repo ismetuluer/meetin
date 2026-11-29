@@ -24,8 +24,9 @@ html.is-mascot-window #root {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 96px;
-  height: 96px;
+  /* Yalnız koyunun kendisi tutulur; çevresindeki saydam halka sürüklemeyi başlatmaz. */
+  width: var(--mascot-hit-size, 76px);
+  height: var(--mascot-hit-size, 76px);
   border-radius: 999px;
   cursor: grab;
   touch-action: none;

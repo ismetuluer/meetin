@@ -129,7 +129,7 @@ Windows, yönetici olarak çalışan bir programa normal yetkili programın tuş
 - Mausla sürükleyerek, çift ya da üç tıklayarak metin seçilince imlecin yanında ~300 ms sonra küçük, vurgu renginde bir **"+ Ekle"** balonu belirir.
 - Balona tıklanınca ada açılır. Metin önizlemesi gösterilir, kısaltma kutusu odaklanır, öneri kısaltma hazırdır (ifadenin baş harfleri: "Metin ile Pratik Yazım" → `MİPY`). Kullanıcı Enter'a basınca kaydedilir ve maskot ifadeyi "yutar".
 - Balon 3 sn içinde kullanılmazsa ya da kullanıcı yazmaya devam ederse sessizce kaybolur.
-- Seçili metin önce **UI Automation (TextPattern)** ile okunur. Program bunu desteklemiyorsa pano yedeklenir → `Ctrl+C` → okunur → pano geri yüklenir **[Ö]**.
+- Balon için seçili metin yalnız **UI Automation (TextPattern)** ile okunur; program bunu desteklemiyorsa balon çıkmaz. Kendiliğinden açılan balon hiçbir zaman `Ctrl+C` göndermez ve panoya dokunmaz: sürükleme her zaman metin seçimi değildir (zaman çizelgesi, ekran alıntısı) ve `Ctrl+C`/`C` başka programlarda komut çalıştırabilir **[Ö, R4.6 gerekçesiyle değişti]**. Pano yedeği → `Ctrl+C` → geri yükleme yolu yalnız kullanıcının açıkça başlattığı işlerde (§4.2 kısayolu, Shift+F3) kullanılır.
 - Ayar: balon kapatılabilir ve belirli programlarda gizlenebilir (ör. Photoshop, oyunlar).
 
 ### 4.2 Seç + kısayol

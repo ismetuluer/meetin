@@ -36,14 +36,11 @@ export async function createExportFile(
   return { blob, fileName };
 }
 
-/** Dosyayı tarayıcı indirmesi olarak kaydettirir. */
-export function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+/**
+ * Dosyayı Windows "Farklı kaydet" penceresiyle kullanıcının seçtiği yere yazar.
+ * Vazgeçilirse `null`, kaydedilince tam yol döner.
+ */
+export async function saveExportFile(blob: Blob, fileName: string): Promise<string | null> {
+  const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));
+  return invoke<string | null>("save_export_file", { fileName, bytes });
 }

@@ -532,6 +532,14 @@ impl Storage {
         )
     }
 
+    /// Kapanış yedeği: son saatte yedek alındıysa atlanır (`None`).
+    pub fn create_exit_backup(&self) -> Result<Option<backup::BackupFileInfo>, DbError> {
+        if !backup::exit_backup_due(backup::newest_backup_age(&self.backups_dir())) {
+            return Ok(None);
+        }
+        self.create_backup_now().map(Some)
+    }
+
     pub fn list_backups(&self) -> Result<Vec<backup::BackupFileInfo>, DbError> {
         backup::list_backups(&self.backups_dir())
     }

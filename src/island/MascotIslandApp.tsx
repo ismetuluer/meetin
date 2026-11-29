@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { reportCaughtError } from "../errorReporting";
 import { t, useLanguage } from "../i18n";
@@ -295,6 +296,9 @@ export function MascotIslandApp() {
   }, [closeToMascot, mode]);
 
   const sheep: SheepView = { svgRef, anim, pupilOffset, isVisible };
+  // Koyunun çizim boyutu; tutma alanı da buna göre (yalnız koyunun üstü sürüklenir).
+  const sheepPx = mascotSize === "small" ? 62 : mascotSize === "large" ? 84 : 70;
+
   const panelTop = (sheepSize: number): PanelTopProps => ({
     drag: panelDrag,
     sheep,
@@ -316,9 +320,10 @@ export function MascotIslandApp() {
           soundImpact,
           basketballMode,
           closeToMascot,
+          openAddIsland,
         })}
         sheep={{ ...sheep, anim: paused ? "sleep" : anim }}
-        sheepPx={mascotSize === "small" ? 62 : mascotSize === "large" ? 84 : 70}
+        sheepPx={sheepPx}
         showUpdateDot={Boolean(updateAvailable)}
         onClose={() => void closeToMascot()}
         onError={(err) => showNoticePill({ ok: false, text: String(err) }, "sad")}
@@ -351,6 +356,7 @@ export function MascotIslandApp() {
       <button
         type="button"
         className="mascot-hit"
+        style={{ "--mascot-hit-size": `${sheepPx + 6}px` } as CSSProperties}
         aria-label={t("mascot.ariaLabel")}
         onPointerDown={pointer.handleMascotPointerDown}
         onPointerMove={pointer.handleMascotPointerMove}
@@ -362,7 +368,7 @@ export function MascotIslandApp() {
         <MeetinSheep
           ref={svgRef}
           anim={paused ? "sleep" : anim}
-          size={mascotSize === "small" ? 62 : mascotSize === "large" ? 84 : 70}
+          size={sheepPx}
           pupilOffset={pupilOffset}
           flightAngleDeg={flightAngleDeg}
           pausedMotion={!isVisible}

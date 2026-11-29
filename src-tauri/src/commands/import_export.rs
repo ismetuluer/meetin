@@ -14,6 +14,35 @@ use crate::io::formats::{
 use crate::io::mee_archive::export_mee_archive as build_mee_archive;
 use crate::AppState;
 
+/// Dışa aktarma dosyasını kullanıcının seçtiği yere yazar: Windows "Farklı kaydet" penceresi
+/// açılır. Vazgeçilirse `None`, yazılınca tam yol döner.
+#[tauri::command(async)]
+pub(crate) fn save_export_file(
+    app: AppHandle,
+    file_name: String,
+    bytes: Vec<u8>,
+) -> Result<Option<String>, String> {
+    use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
+
+    let mut dialog = app.dialog().file().set_file_name(&file_name);
+    if let Some(ext) = std::path::Path::new(&file_name)
+        .extension()
+        .and_then(|e| e.to_str())
+    {
+        dialog = dialog.add_filter(ext.to_uppercase(), &[ext]);
+    }
+    if let Some(main) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&main);
+    }
+    let Some(chosen) = dialog.blocking_save_file() else {
+        return Ok(None);
+    };
+    let path = chosen.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
 #[tauri::command]
 pub(crate) fn parse_csv_preview(bytes: Vec<u8>) -> Result<CsvTablePreview, String> {
     preview_csv(&bytes).map_err(|e| e.to_string())

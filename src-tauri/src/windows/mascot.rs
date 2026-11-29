@@ -211,6 +211,8 @@ pub fn resize_mascot_window(
     if is_island {
         let island_dark =
             backdrop::resolve_current_island_dark(app, theme::read_system_theme().dark);
+        #[cfg(windows)]
+        strip_caption_buttons(&win);
         backdrop::apply_mascot_backdrop(&win, backdrop::WindowRole::MascotIsland, island_dark);
     } else if was_island {
         backdrop::apply_mascot_backdrop(&win, backdrop::WindowRole::MascotCompact, false);
@@ -408,6 +410,24 @@ pub fn apply_no_activate(window: &WebviewWindow, no_activate: bool) {
     }
 }
 
+/// Pencere stilinden `WS_SYSMENU`, `WS_MINIMIZEBOX` ve `WS_MAXIMIZEBOX` bitlerini temizler.
+pub fn caption_buttons_removed(style: i32) -> i32 {
+    const WS_SYSMENU: i32 = 0x0008_0000;
+    const WS_MINIMIZEBOX: i32 = 0x0002_0000;
+    const WS_MAXIMIZEBOX: i32 = 0x0001_0000;
+    style & !(WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)
+}
+
+/// Kenarsız pencereden sistem menüsü ve simge durumu/büyüt stillerini kaldırır. Ada açılırken
+/// DWM çerçevesi pencere içine genişletildiğinde (akrilik zemin) Windows bu stiller varsa
+/// başlık düğmelerini (–, □, ×) adanın arkasına çiziyordu.
+#[cfg(windows)]
+pub fn strip_caption_buttons(window: &WebviewWindow) {
+    if let Ok(hwnd) = window.hwnd() {
+        win_impl::strip_caption_buttons(hwnd.0 as isize);
+    }
+}
+
 /// Tam ekran uygulamaları ve yönetici yetkili pencereleri izleyen hafif arka plan iş parçacığı.
 pub fn start_environment_watcher(app: AppHandle) {
     #[cfg(windows)]
@@ -492,8 +512,8 @@ mod win_impl {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetWindowLongW, GetWindowThreadProcessId, SetForegroundWindow,
-        SetWindowLongW, SetWindowPos, GWL_EXSTYLE, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER,
-        WS_EX_NOACTIVATE,
+        SetWindowLongW, SetWindowPos, GWL_EXSTYLE, GWL_STYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_NOACTIVATE,
     };
 
     pub fn move_window_no_activate(hwnd_raw: isize, x: i32, y: i32) {
@@ -529,6 +549,30 @@ mod win_impl {
             };
             if next != current {
                 SetWindowLongW(hwnd, GWL_EXSTYLE, next);
+            }
+        }
+    }
+
+    pub fn strip_caption_buttons(hwnd_raw: isize) {
+        if hwnd_raw == 0 {
+            return;
+        }
+        unsafe {
+            let hwnd = HWND(hwnd_raw as *mut c_void);
+            let current = GetWindowLongW(hwnd, GWL_STYLE);
+            let next = super::caption_buttons_removed(current);
+            if next != current {
+                SetWindowLongW(hwnd, GWL_STYLE, next);
+                // Stil değişikliği çerçeveye ancak SWP_FRAMECHANGED ile yansır.
+                let _ = SetWindowPos(
+                    hwnd,
+                    HWND::default(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                );
             }
         }
     }
@@ -647,7 +691,15 @@ mod win_impl {
 
 #[cfg(test)]
 mod radial_tests {
-    use super::radial_window_origin;
+    use super::{caption_buttons_removed, radial_window_origin};
+
+    #[test]
+    fn baslik_dugmesi_stilleri_temizlenir() {
+        // Tauri'nin kenarsız maskot penceresinde ölçülen stil (görünür, başlık, sistem menüsü,
+        // simge durumu ve büyüt): yalnız son üçü kalkar, başlık ve görünürlük kalır.
+        assert_eq!(caption_buttons_removed(0x14CB_0000), 0x14C0_0000);
+        assert_eq!(caption_buttons_removed(0x14C0_0000), 0x14C0_0000);
+    }
 
     #[test]
     fn dairesel_menu_koyunu_ortalar_kenarda_iceri_iter() {

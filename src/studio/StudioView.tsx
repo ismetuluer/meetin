@@ -27,7 +27,7 @@ import {
 import { StudioPhraseList } from "./StudioPhraseList";
 import { StudioSidebar, type DragHint } from "./StudioSidebar";
 import { StudioTopbar } from "./StudioTopbar";
-import { createExportFile, downloadBlob } from "./studioExport";
+import { createExportFile, saveExportFile } from "./studioExport";
 import {
   CASE_MODE_SYMBOLS,
   EMPTY_DRAFT,
@@ -735,14 +735,15 @@ export function StudioView() {
     }
   }
 
-  /** Seçilen biçimde dosyayı oluşturup indirir (R3.4, tek dışa aktarma akışı). */
+  /** Seçilen biçimde dosyayı oluşturup "Farklı kaydet" ile kaydeder (R3.4, R4.14). */
   async function runExport(request: ExportRequest, format: ExportFormat) {
     setError(null);
     try {
       const { blob, fileName } = await createExportFile(request, format);
-      downloadBlob(blob, fileName);
+      const savedPath = await saveExportFile(blob, fileName);
+      if (savedPath === null) return; // Vazgeçildi: pencere açık kalır
       setExportRequest(null);
-      setNotice(t("export.done", { file: fileName }));
+      setNotice(t("export.done", { file: savedPath }));
     } catch (err) {
       setError(t("error.generic", { message: String(err) }));
     }

@@ -47,9 +47,11 @@ export interface RadialItemsDeps {
   soundImpact: boolean;
   basketballMode: boolean;
   closeToMascot: () => Promise<void>;
+  /** Boş ekleme adasını açar (R4.14: menüden hızlı ifade ekleme). */
+  openAddIsland: (initialText: string) => Promise<void>;
 }
 
-/** Sağ tık menüsünün altı eylemi (R3.0g: dairesel menü, eski dikey liste yerine). */
+/** Sağ tık menüsünün eylemleri (R3.0g: dairesel menü, eski dikey liste yerine). */
 export function buildRadialItems({
   paused,
   soundEnabled,
@@ -60,6 +62,7 @@ export function buildRadialItems({
   soundImpact,
   basketballMode,
   closeToMascot,
+  openAddIsland,
 }: RadialItemsDeps): RadialItem[] {
   return [
     {
@@ -69,6 +72,14 @@ export function buildRadialItems({
       run: async () => {
         await invoke("toggle_pause");
         await closeToMascot();
+      },
+    },
+    {
+      id: "add",
+      icon: "plus",
+      label: t("mascot.menuQuickAdd"),
+      run: async () => {
+        await openAddIsland("");
       },
     },
     {

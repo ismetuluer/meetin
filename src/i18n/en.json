@@ -77,6 +77,7 @@
   "mascot.ariaLabel": "Meetin mascot. Click: search island. Double-click: Meetin window. Drag: move.",
   "mascot.adminTooltip": "Cannot work in this window (administrator privileges required)",
   "mascot.menuStudio": "Open Meetin",
+  "mascot.menuQuickAdd": "Quick add phrase",
   "mascot.menuMute": "Mute",
   "mascot.menuUnmute": "Unmute",
   "mascot.menuBasketStart": "Mini game: basketball",

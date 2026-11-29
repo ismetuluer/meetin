@@ -11,6 +11,36 @@ use super::DbError;
 
 pub const DEFAULT_MAX_BACKUPS: usize = 30;
 
+/// Kapanış yedekleri arasındaki en kısa süre. Sık yeniden başlatma/güncellemede her kapanışta
+/// yedek alınınca (bazen saniyeler arayla iki kez) klasör doluyor ve 30'luk sınır eski günlerin
+/// yedeklerini siliyordu.
+pub const EXIT_BACKUP_MIN_GAP: std::time::Duration = std::time::Duration::from_secs(60 * 60);
+
+/// Kapanışta yedek alınmalı mı? En yeni yedek yoksa ya da yeterince eskiyse evet.
+pub fn exit_backup_due(newest_age: Option<std::time::Duration>) -> bool {
+    newest_age.is_none_or(|age| age >= EXIT_BACKUP_MIN_GAP)
+}
+
+/// Yedek klasöründeki en yeni `meetin-*.db` dosyasının yaşı.
+pub fn newest_backup_age(backups_dir: &Path) -> Option<std::time::Duration> {
+    let newest = fs::read_dir(backups_dir)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|e| {
+            e.file_name()
+                .to_str()
+                .is_some_and(|n| n.starts_with("meetin-") && n.ends_with(".db"))
+        })
+        .filter_map(|e| e.metadata().ok()?.modified().ok())
+        .max()?;
+    // Saat geri alındıysa (gelecek tarihli dosya) yaş sıfır sayılır.
+    Some(
+        std::time::SystemTime::now()
+            .duration_since(newest)
+            .unwrap_or_default(),
+    )
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BackupFileInfo {
     pub filename: String,
@@ -196,6 +226,27 @@ mod tests {
     use crate::db::{NewPhrase, Storage};
     use crate::matcher::case::CaseMode;
     use tempfile::TempDir;
+
+    #[test]
+    fn kapanis_yedegi_saatte_bir_alinir() {
+        use std::time::Duration;
+        assert!(exit_backup_due(None), "hiç yedek yoksa alınır");
+        assert!(!exit_backup_due(Some(Duration::from_secs(5))));
+        assert!(!exit_backup_due(Some(Duration::from_secs(59 * 60))));
+        assert!(exit_backup_due(Some(Duration::from_secs(60 * 60))));
+    }
+
+    #[test]
+    fn en_yeni_yedek_yasi_klasorden_okunur() {
+        let dir = TempDir::new().unwrap();
+        assert_eq!(newest_backup_age(&dir.path().join("yok")), None);
+        assert_eq!(newest_backup_age(dir.path()), None);
+        fs::write(dir.path().join("baska.txt"), b"x").unwrap();
+        assert_eq!(newest_backup_age(dir.path()), None, "yalnız meetin-*.db sayılır");
+        fs::write(dir.path().join("meetin-2026-11-27.db"), b"x").unwrap();
+        let age = newest_backup_age(dir.path()).unwrap();
+        assert!(age < std::time::Duration::from_secs(60));
+    }
 
     #[test]
     fn backup_creates_valid_copy_and_rotates_after_30() {

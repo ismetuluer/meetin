@@ -134,7 +134,7 @@ pub struct AppState {
 /// Kapanışta yapılan kayıt işleri: tutarlı yedek (§7.3), kanca istatistiği, çıkış kaydı.
 /// Hem normal çıkışta hem güncelleme kurucusu başlatılmadan hemen önce çağrılır.
 fn record_shutdown(storage: &Storage) {
-    if let Err(e) = storage.create_backup_now() {
+    if let Err(e) = storage.create_exit_backup() {
         logging::error_text(logging::Level::Warn, "db.exit_backup_failed", &e);
     }
     let hs = hook::stats();
@@ -312,6 +312,7 @@ pub fn run() {
             latest_update_check: Mutex::new(None),
         })
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             tray::show_main_window(app);
         }))
@@ -421,7 +422,7 @@ pub fn run() {
                             {
                                 return;
                             }
-                            if let Some(text) = selection::read_selected_text() {
+                            if let Some(text) = selection::read_selected_text_passive() {
                                 bubble::show_bubble_near(
                                     &app_t, &state_t, text, cand.x, cand.y, gen_id,
                                 );
@@ -454,7 +455,10 @@ pub fn run() {
             if let Some(mascot_win) = app.get_webview_window(MASCOT_LABEL) {
                 let _ = mascot_win.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
                 #[cfg(windows)]
-                mascot::apply_no_activate(&mascot_win, true);
+                {
+                    mascot::apply_no_activate(&mascot_win, true);
+                    mascot::strip_caption_buttons(&mascot_win);
+                }
             }
             if let Some(bubble_win) = app.get_webview_window(BUBBLE_LABEL) {
                 let _ = bubble_win.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
@@ -553,6 +557,7 @@ pub fn run() {
             commands::settings::complete_onboarding,
             commands::backup::list_backups,
             commands::backup::create_backup_now,
+            commands::import_export::save_export_file,
             commands::backup::restore_backup,
             commands::phrases::list_phrases,
             commands::folders::list_folders,
