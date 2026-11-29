@@ -87,6 +87,10 @@ export function useStudioEditor({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   /** Kısaltma çakışmasında artar; kısaltma kutusu sallanır (R3.0g) */
   const [abbrShake, setAbbrShake] = useState(0);
+  /** Açık Kaydet başarısı sayacı: "Kaydedildi" rozetini (tada) tetikler; açılışta tetiklemez */
+  const [savedTick, setSavedTick] = useState(0);
+  /** Başarılı çoğaltma sayacı: çoğaltma düğmesi kısa süre tike döner */
+  const [duplicatedTick, setDuplicatedTick] = useState(0);
   const [pendingDiscard, setPendingDiscard] = useState<PendingDiscard | null>(null);
   const [saving, setSaving] = useState(false);
   const [appRules, setAppRules] = useState<AppRule[]>([]);
@@ -318,6 +322,7 @@ export function useStudioEditor({
           startEdit(saved);
         }
         setNotice(t("studio.savedNotice", { abbr: saved.abbr }));
+        setSavedTick((n) => n + 1);
         return true;
       } catch (err) {
         const message = String(err);
@@ -452,6 +457,7 @@ export function useStudioEditor({
     setEditorSessionId((n) => n + 1);
     setDraft(copy);
     setNotice(t("studio.duplicatedNotice", { abbr: draft.abbr }));
+    setDuplicatedTick((n) => n + 1);
   }
 
   async function handleRestoreVersion(versionId: number) {
@@ -487,6 +493,8 @@ export function useStudioEditor({
     fieldErrors,
     setFieldErrors,
     abbrShake,
+    savedTick,
+    duplicatedTick,
     pendingDiscard,
     resolvePendingDiscard,
     guardUnsaved,

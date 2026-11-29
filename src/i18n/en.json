@@ -206,6 +206,9 @@
   "studio.statsTotal": "Total",
   "studio.statsSavedMinutes": "Time saved (min)",
   "studio.statsTopTitle": "Most used phrases",
+  "studio.statsRangeLabel": "Statistics range",
+  "studio.statsActivePhrases": "Active phrases",
+  "studio.savedPill": "Saved",
   "studio.statsNoUsage": "No usage data yet.",
   "bulk.title": "Quick bulk add phrases",
   "bulk.importPreviewTitle": "File import preview",
@@ -585,5 +588,10 @@
   "settings.folderAbbrSep.blank_line": "Blank line",
   "settings.folderAbbrSep.space": "Space",
   "settings.folderAbbrSubTitle": "Include subfolders",
-  "settings.folderAbbrSubDesc": "Phrases in subfolders are typed too."
+  "settings.folderAbbrSubDesc": "Phrases in subfolders are typed too.",
+  "studio.statsRangeDay": "Day",
+  "studio.statsRangeWeek": "Week",
+  "studio.statsRangeMonth": "Month",
+  "studio.statsThisMonth": "This month",
+  "studio.statsSeriesAria": "Expansions: {summary}"
 }

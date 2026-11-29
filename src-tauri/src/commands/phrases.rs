@@ -202,6 +202,18 @@ pub(crate) fn empty_trash(state: State<'_, AppState>) -> Result<usize, String> {
     state.storage.empty_trash().map_err(|e| e.to_string())
 }
 
+/// İstatistik sütunları: gün / hafta / ay dönemlerine göre genişletme sayıları (R3.0g).
+#[tauri::command]
+pub(crate) fn get_usage_series(
+    state: State<'_, AppState>,
+    range: crate::db::UsageRange,
+) -> Result<Vec<crate::db::UsageBucket>, String> {
+    state
+        .storage
+        .get_usage_series(range)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub(crate) fn get_usage_stats(state: State<'_, AppState>) -> Result<UsageStats, String> {
     state.storage.get_usage_stats().map_err(|e| e.to_string())

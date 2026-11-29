@@ -118,3 +118,96 @@ export function ringDashOffset(percent: number, circumference: number = RING_CIR
   const p = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
   return circumference * (1 - p / 100);
 }
+
+/** "Kaydedildi" rozetinin görünür kalma süresi (ms): tada sallanması + kısa bekleme. */
+export const TADA_MS = 1800;
+
+/** Geçici geri bildirim (tada, kopya tiki) yalnız sayaç artınca tetiklenir; ilk çizimde değil. */
+export function flashTriggered(prevTick: number, nextTick: number): boolean {
+  return nextTick > prevTick;
+}
+
+/** Derinlik yığını ölçüleri (StackPanel): kart adımı, arkada görünen kart sayısı, kaydırma ve küçülme. */
+export const STACK_STEP_PX = 64;
+export const STACK_PEEK = 2;
+export const STACK_PEEK_OFFSET_PX = 7;
+export const STACK_PEEK_SCALE = 0.04;
+/** Açılmış listede derinliğe göre küçülme/solma en çok bu kart derinliğine kadar uygulanır. */
+export const STACK_FAN_DEPTH = 4;
+export const STACK_FAN_SCALE = 0.012;
+export const STACK_FAN_FADE = 0.04;
+
+export interface DepthLayer {
+  /** Dikey kaydırma (px) */
+  y: number;
+  scale: number;
+  opacity: number;
+  z: number;
+  /** Açılırken karta özgü gecikme (ms); yığılıyken 0 */
+  delayMs: number;
+}
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+/**
+ * i. kartın katmanı. Yığılıyken üstteki kart tam boyutta, arkadakiler küçük ve aşağı kaymış;
+ * ikiden sonrası görünmez. Açılınca kartlar listeye dağılır, derindekiler hafif küçük ve soluk kalır.
+ */
+export function depthLayer(index: number, count: number, fanned: boolean): DepthLayer {
+  const z = count - index;
+  if (fanned) {
+    const depth = Math.min(index, STACK_FAN_DEPTH);
+    return {
+      y: index * STACK_STEP_PX,
+      scale: round3(1 - depth * STACK_FAN_SCALE),
+      opacity: round3(1 - depth * STACK_FAN_FADE),
+      z,
+      delayMs: staggerDelayMs(index) ?? 0,
+    };
+  }
+  const depth = Math.min(index, STACK_PEEK);
+  return {
+    y: depth * STACK_PEEK_OFFSET_PX,
+    scale: round3(1 - depth * STACK_PEEK_SCALE),
+    opacity: index > STACK_PEEK ? 0 : round3(1 - depth * 0.25),
+    z,
+    delayMs: 0,
+  };
+}
+
+/** İstatistik sütunlarının dönemi (arka uç `get_usage_series`): son 14 gün, 12 hafta, 12 ay. */
+export type StatsRange = "day" | "week" | "month";
+
+/** Bir dönemin başlangıç günü (YYYY-AA-GG) ve genişletme sayısı. */
+export interface UsageBucket {
+  start: string;
+  count: number;
+}
+
+/** Sütun altındaki kısa etiket: gün → ayın günü, hafta → "23.11", ay → kısa ay adı. */
+export function bucketLabel(start: string, range: StatsRange, locale: string): string {
+  const [y, m, d] = start.split("-").map(Number);
+  if (!y || !m || !d) return start;
+  if (range === "day") return String(d);
+  if (range === "week") return `${d}.${String(m).padStart(2, "0")}`;
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { month: "short" });
+}
+
+/** Başlıktaki sayı: içinde bulunulan dönem (dizinin son öğesi). */
+export function currentBucketCount(series: UsageBucket[]): number {
+  return series.length > 0 ? series[series.length - 1].count : 0;
+}
+
+/** Kayan sayaç tam sayı gösterir: kesirli değer (kazanılan dakika) en yakın tam sayıya yuvarlanır. */
+export function statNumber(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+}
+
+/** Sıfırdan büyük en küçük çubuk bile görünsün diye alt sınır (oran). */
+const BAR_MIN_FRACTION = 0.06;
+
+/** Çubuk yüksekliği, 0..100 (%): en büyük değere göre; sıfır boş, pozitif en az alt sınır. */
+export function barHeightPercent(value: number, max: number): number {
+  if (!(value > 0) || !(max > 0)) return 0;
+  return round3(Math.min(1, Math.max(BAR_MIN_FRACTION, value / max)) * 100);
+}

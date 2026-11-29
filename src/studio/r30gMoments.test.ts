@@ -11,6 +11,7 @@ import iconSource from "../design/Icon.tsx?raw";
 import phraseListSource from "./StudioPhraseList.tsx?raw";
 import sidebarSource from "./StudioSidebar.tsx?raw";
 import sideViewsSource from "./StudioSideViews.tsx?raw";
+import copyMorphSource from "../design/CopyMorph.tsx?raw";
 import fieldsSource from "./StudioEditorFields.tsx?raw";
 import editorHookSource from "./useStudioEditor.ts?raw";
 import viewSource from "./StudioView.tsx?raw";
@@ -157,7 +158,8 @@ describe("kaynak denetimi (R3.0g)", () => {
   it("Copy Button: kopyalayınca simge tike döner ve süre sonunda geri gelir", () => {
     expect(iconSource).toContain("copy:");
     expect(sideViewsSource).toContain("COPIED_ICON_MS");
-    expect(sideViewsSource).toContain('name="check"');
+    expect(copyMorphSource).toContain('name="check"');
+    expect(sideViewsSource).toContain("<CopyMorph");
     expect(sideViewsSource).toContain("copiedId === item.id");
     expect(COPIED_ICON_MS).toBe(1200);
   });

@@ -605,6 +605,7 @@ pub fn run() {
             commands::clipboard::list_clipboard_history,
             commands::clipboard::clear_clipboard_history,
             commands::phrases::get_usage_stats,
+            commands::phrases::get_usage_series,
             commands::import_export::parse_import_file_cmd,
             commands::import_export::bulk_create_phrases,
             commands::import_export::export_library,

@@ -283,6 +283,75 @@ pub struct TopPhraseStat {
     pub last_used_at: Option<String>,
 }
 
+/// İstatistik sütunlarının dönemi (R3.0g).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UsageRange {
+    Day,
+    Week,
+    Month,
+}
+
+/// Bir dönemin başlangıç günü (YYYY-AA-GG) ve o dönemdeki genişletme sayısı.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsageBucket {
+    pub start: String,
+    pub count: i64,
+}
+
+/// Günlük sayıları döneme toplar; eskiden yeniye sabit sayıda dönem (14 gün / 12 hafta / 12 ay).
+pub fn bucketize_usage(
+    range: UsageRange,
+    today: NaiveDate,
+    daily: &[(NaiveDate, i64)],
+) -> Vec<UsageBucket> {
+    use chrono::{Datelike, Duration};
+    let start_of = |d: NaiveDate| -> NaiveDate {
+        match range {
+            UsageRange::Day => d,
+            UsageRange::Week => d - Duration::days(i64::from(d.weekday().num_days_from_monday())),
+            UsageRange::Month => d.with_day(1).unwrap_or(d),
+        }
+    };
+    let current = start_of(today);
+    let mut starts: Vec<NaiveDate> = Vec::new();
+    match range {
+        UsageRange::Day => {
+            for i in (0..14).rev() {
+                starts.push(current - Duration::days(i));
+            }
+        }
+        UsageRange::Week => {
+            for i in (0..12).rev() {
+                starts.push(current - Duration::weeks(i));
+            }
+        }
+        UsageRange::Month => {
+            for i in (0..12).rev() {
+                let months = current.year() * 12 + current.month0() as i32 - i;
+                if let Some(d) = NaiveDate::from_ymd_opt(
+                    months.div_euclid(12),
+                    months.rem_euclid(12) as u32 + 1,
+                    1,
+                ) {
+                    starts.push(d);
+                }
+            }
+        }
+    }
+    starts
+        .iter()
+        .map(|&start| UsageBucket {
+            start: start.format("%Y-%m-%d").to_string(),
+            count: daily
+                .iter()
+                .filter(|(d, _)| start_of(*d) == start)
+                .map(|(_, n)| n)
+                .sum(),
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UsageStats {
     pub today_count: i64,
@@ -1887,6 +1956,30 @@ impl Storage {
         Ok(())
     }
 
+    /// İstatistik sütunları (R3.0g Leaf Tabs): son 14 gün, 12 hafta (Pazartesi başlar) ya da
+    /// 12 ay için genişletme sayıları, yerel saate göre, boş dönemler 0. Yalnız sayı döner.
+    pub fn get_usage_series(&self, range: UsageRange) -> Result<Vec<UsageBucket>, DbError> {
+        let conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
+        let mut stmt = conn.prepare(
+            "SELECT date(used_at, 'localtime') AS d, COUNT(*) FROM usage_events
+             WHERE used_at >= datetime('now', '-400 days')
+             GROUP BY d",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+        let mut daily = Vec::new();
+        for row in rows {
+            let (d, n) = row?;
+            if let Ok(date) = NaiveDate::parse_from_str(&d, "%Y-%m-%d") {
+                daily.push((date, n));
+            }
+        }
+        Ok(bucketize_usage(
+            range,
+            chrono::Local::now().date_naive(),
+            &daily,
+        ))
+    }
+
     pub fn get_usage_stats(&self) -> Result<UsageStats, DbError> {
         let conn = self.conn.lock().map_err(|_| DbError::LockPoisoned)?;
         let today_count: i64 = conn.query_row(
@@ -2555,6 +2648,77 @@ mod tests {
         storage.delete_folder(b.id).unwrap();
         storage.empty_trash().unwrap();
         assert!(storage.list_folder_trash().unwrap().is_empty());
+    }
+
+    #[test]
+    fn kullanim_dizisi_gun_hafta_ay_donemlerine_toplanir() {
+        let d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+        let today = d(2026, 11, 29); // Pazar
+        let daily = vec![
+            (d(2026, 11, 29), 3),
+            (d(2026, 11, 24), 2), // aynı hafta (Pazartesi 23 Kasım)
+            (d(2026, 11, 16), 1), // önceki hafta
+            (d(2026, 10, 5), 4),  // önceki ay
+            (d(2025, 1, 1), 9),   // pencerenin dışında
+        ];
+        let days = bucketize_usage(UsageRange::Day, today, &daily);
+        assert_eq!(days.len(), 14);
+        assert_eq!(
+            days.last().unwrap(),
+            &UsageBucket {
+                start: "2026-11-29".into(),
+                count: 3
+            }
+        );
+        assert_eq!(days[0].start, "2026-11-16");
+        assert_eq!(days[0].count, 1);
+        assert_eq!(days.iter().map(|b| b.count).sum::<i64>(), 6);
+
+        let weeks = bucketize_usage(UsageRange::Week, today, &daily);
+        assert_eq!(weeks.len(), 12);
+        assert_eq!(
+            weeks[11],
+            UsageBucket {
+                start: "2026-11-23".into(),
+                count: 5
+            }
+        );
+        assert_eq!(
+            weeks[10],
+            UsageBucket {
+                start: "2026-11-16".into(),
+                count: 1
+            }
+        );
+
+        let months = bucketize_usage(UsageRange::Month, today, &daily);
+        assert_eq!(months.len(), 12);
+        assert_eq!(months[0].start, "2025-12-01");
+        assert_eq!(
+            months[11],
+            UsageBucket {
+                start: "2026-11-01".into(),
+                count: 6
+            }
+        );
+        assert_eq!(
+            months[10],
+            UsageBucket {
+                start: "2026-10-01".into(),
+                count: 4
+            }
+        );
+    }
+
+    #[test]
+    fn kullanim_dizisi_veritabanindan_okunur() {
+        let dir = TempDir::new().unwrap();
+        let storage = Storage::open(&dir.path().join("meetin.db")).unwrap();
+        let p = phrase_in(&storage, "a", "b", &[]);
+        storage.record_usage(p.id, None).unwrap();
+        storage.record_usage(p.id, None).unwrap();
+        let days = storage.get_usage_series(UsageRange::Day).unwrap();
+        assert_eq!(days.last().unwrap().count, 2);
     }
 
     #[test]

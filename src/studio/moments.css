@@ -58,8 +58,8 @@
 .copy-morph {
   position: relative;
   display: inline-flex;
-  width: 12px;
-  height: 12px;
+  width: var(--copy-morph-size, 12px);
+  height: var(--copy-morph-size, 12px);
 }
 
 .copy-morph > .ui-icon {
@@ -170,6 +170,130 @@
   }
 }
 
+/* Tada: kayıt başarılı olunca "Kaydedildi" rozeti büyüyerek gelir, onay işareti sallanıp yerine oturur */
+.saved-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--basari);
+  background: color-mix(in srgb, var(--basari) 14%, transparent);
+  color: var(--basari);
+  font-size: 12px;
+  font-weight: 600;
+  animation: tada-pop var(--yay-sure) var(--yay-egri) both;
+}
+
+.saved-pill > .ui-icon {
+  animation: tada-wiggle calc(var(--yay-sure) * 2) linear both;
+}
+
+@keyframes tada-pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes tada-wiggle {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20% {
+    rotate: -14deg;
+  }
+  40% {
+    rotate: 12deg;
+  }
+  60% {
+    rotate: -8deg;
+  }
+  80% {
+    rotate: 4deg;
+  }
+}
+
+/* Çoğaltma düğmesi tik gösterirken yeni taslakta artık işlem yok */
+.icon-btn:disabled {
+  cursor: default;
+}
+
+/* İstatistikler: aralık sekmeleri, kayan sayaçlar, yaylı sütunlar */
+.stats-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stats-headline strong {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.stats-bars-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.stats-bar-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.stats-bar-value {
+  font-size: 11px;
+  color: var(--metin-ikincil);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-track {
+  width: 100%;
+  height: 72px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.stats-bar {
+  width: 100%;
+  height: var(--bar-h);
+  background: var(--vurgu);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  transform-origin: bottom;
+  animation: bar-grow var(--yay-sure) var(--yay-egri) both;
+  animation-delay: var(--bar-delay, 0ms);
+}
+
+.stats-bar-label {
+  max-width: 100%;
+  font-size: 11px;
+  color: var(--metin-ikincil);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .swipe-row-wrap.is-stagger-in,
   .nav-count.is-bump,
@@ -186,5 +310,11 @@
   .command-search-pill,
   .copy-morph > .ui-icon {
     transition: none;
+  }
+
+  .saved-pill,
+  .saved-pill > .ui-icon,
+  .stats-bar {
+    animation: none;
   }
 }

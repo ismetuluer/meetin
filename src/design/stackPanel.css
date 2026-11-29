@@ -77,7 +77,19 @@
   border-radius: var(--r-md);
   background: var(--yuzey);
   transform-origin: 50% 0;
-  transition: transform var(--yay-sure) var(--yay-egri), opacity var(--yay-sure-kisa) ease;
+  transition:
+    transform var(--yay-sure) var(--yay-egri),
+    translate var(--yay-sure-kisa) var(--yay-egri),
+    scale var(--yay-sure-kisa) var(--yay-egri),
+    opacity var(--yay-sure-kisa) ease;
+}
+
+/* Derinlik yığını: üzerine gelinen ya da odaklanan kart öne kalkar (ayrı translate/scale, transform'u bozmaz) */
+.meetin-stack.is-fanned .meetin-stack-card:hover,
+.meetin-stack.is-fanned .meetin-stack-card:focus-within {
+  translate: 0 -3px;
+  scale: 1.015;
+  box-shadow: var(--golge-1);
 }
 
 .meetin-stack-text {
@@ -109,4 +121,11 @@
 
 .meetin-stack:not(.is-fanned) .meetin-stack-card .btn {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meetin-stack-card,
+  .meetin-stack-cards {
+    transition: none;
+  }
 }

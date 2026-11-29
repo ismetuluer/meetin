@@ -206,6 +206,9 @@
   "studio.statsTotal": "Toplam",
   "studio.statsSavedMinutes": "Kazanılan süre (dk)",
   "studio.statsTopTitle": "En çok kullanılan ifadeler",
+  "studio.statsRangeLabel": "İstatistik aralığı",
+  "studio.statsActivePhrases": "Etkin ifade",
+  "studio.savedPill": "Kaydedildi",
   "studio.statsNoUsage": "Henüz kullanım verisi yok.",
   "bulk.title": "Hızlı toplu ifade ekle",
   "bulk.importPreviewTitle": "Dosyadan içe aktar önizleme",
@@ -585,5 +588,10 @@
   "settings.folderAbbrSep.blank_line": "Boş satırla",
   "settings.folderAbbrSep.space": "Yan yana",
   "settings.folderAbbrSubTitle": "Alt klasörler dahil",
-  "settings.folderAbbrSubDesc": "Alt klasörlerdeki ifadeler de yazılır."
+  "settings.folderAbbrSubDesc": "Alt klasörlerdeki ifadeler de yazılır.",
+  "studio.statsRangeDay": "Gün",
+  "studio.statsRangeWeek": "Hafta",
+  "studio.statsRangeMonth": "Ay",
+  "studio.statsThisMonth": "Bu ay",
+  "studio.statsSeriesAria": "Genişletmeler: {summary}"
 }

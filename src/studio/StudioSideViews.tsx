@@ -1,9 +1,21 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { t } from "../i18n";
+import { t, useLanguage } from "../i18n";
 import { formatFolderTrashMeta, formatRelativeDate } from "./studioHelpers";
 import { Icon } from "../design/Icon";
-import { COPIED_ICON_MS } from "./microMotion";
+import { CopyMorph } from "../design/CopyMorph";
+import { Odometer } from "../design/Odometer";
+import { SegmentedControl, type SegmentOption } from "../design/SegmentedControl";
+import {
+  COPIED_ICON_MS,
+  barHeightPercent,
+  bucketLabel,
+  currentBucketCount,
+  staggerDelayMs,
+  statNumber,
+  type StatsRange,
+  type UsageBucket,
+} from "./microMotion";
 import { VarPreview } from "./VarPreview";
 import type { ClipboardHistoryRecord, FolderTrashItem, PhraseRecord, UsageStats } from "./types";
 
@@ -99,10 +111,7 @@ export function ClipboardList({ items, onConvert, setError, setNotice }: Clipboa
                   )
                 }
               >
-                <span className={`copy-morph ${copiedId === item.id ? "is-done" : ""}`}>
-                  <Icon name="copy" size={12} />
-                  <Icon name="check" size={12} />
-                </span>
+                <CopyMorph done={copiedId === item.id} size={12} />
                 {t("studio.copyOriginal")}
               </button>
               <div className="dropdown-wrap clip-case-wrap">
@@ -159,24 +168,108 @@ export function ClipboardList({ items, onConvert, setError, setNotice }: Clipboa
   );
 }
 
-/** Kullanım istatistikleri görünümü: bugün, toplam ve en çok kullanılanlar. */
+/** Kullanım istatistikleri: Gün/Hafta/Ay sekmeleri, dönem sütunları, kayan sayaçlar, en çok kullanılanlar. */
 export function StatsList({ stats }: { stats: UsageStats | null }) {
+  const lang = useLanguage();
+  const [range, setRange] = useState<StatsRange>("day");
+  const [series, setSeries] = useState<UsageBucket[]>([]);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
+  // Yeni genişletmeyle istatistik yenilenince dizi de yenilenir
+  useEffect(() => {
+    let alive = true;
+    invoke<UsageBucket[]>("get_usage_series", { range })
+      .then((rows) => {
+        if (!alive) return;
+        setSeries(rows);
+        setSeriesError(null);
+      })
+      .catch((err) => {
+        if (alive) setSeriesError(t("error.generic", { message: String(err) }));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [range, stats]);
+  const options: SegmentOption<StatsRange>[] = [
+    { value: "day", label: t("studio.statsRangeDay") },
+    { value: "week", label: t("studio.statsRangeWeek") },
+    { value: "month", label: t("studio.statsRangeMonth") },
+  ];
+  const headlineCaption =
+    range === "day"
+      ? t("studio.statsToday")
+      : range === "week"
+        ? t("studio.statsWeek")
+        : t("studio.statsThisMonth");
+  const top = stats?.top_phrases ?? [];
+  const maxCount = Math.max(0, ...series.map((b) => b.count));
+  const summary = series.map((b) => `${bucketLabel(b.start, range, lang)}: ${b.count}`).join(", ");
+
   return (
     <div className="stats-compact-list">
+      <SegmentedControl
+        options={options}
+        value={range}
+        onChange={setRange}
+        ariaLabel={t("studio.statsRangeLabel")}
+      />
+      <div className="stats-headline">
+        <strong>
+          <Odometer value={statNumber(currentBucketCount(series))} />
+        </strong>
+        <span className="muted small">{headlineCaption}</span>
+      </div>
+      {seriesError ? (
+        <p className="muted small">{seriesError}</p>
+      ) : (
+        <div role="img" aria-label={t("studio.statsSeriesAria", { summary })}>
+          {/* Sekme değişince sütunlar yeniden büyür (key) */}
+          <div key={range} className="stats-bars-grid" aria-hidden="true">
+            {series.map((b, i) => (
+              <div key={b.start} className="stats-bar-col">
+                <span className="stats-bar-value">{b.count > 0 ? b.count : ""}</span>
+                <span className="stats-bar-track">
+                  <span
+                    className="stats-bar"
+                    style={
+                      {
+                        "--bar-h": `${barHeightPercent(b.count, maxCount)}%`,
+                        "--bar-delay": `${staggerDelayMs(i) ?? 0}ms`,
+                      } as CSSProperties
+                    }
+                  />
+                </span>
+                <span className="stats-bar-label">{bucketLabel(b.start, range, lang)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="stats-mini-grid">
         <div className="usage-stat-card">
-          <strong>{stats?.today_count ?? 0}</strong>
-          <span className="muted small">{t("studio.statsToday")}</span>
+          <strong>
+            <Odometer value={statNumber(stats?.total_count ?? 0)} />
+          </strong>
+          <span className="muted small">{t("studio.statsTotal")}</span>
         </div>
         <div className="usage-stat-card">
-          <strong>{stats?.total_count ?? 0}</strong>
-          <span className="muted small">{t("studio.statsTotal")}</span>
+          <strong>
+            <Odometer value={statNumber(stats?.saved_minutes ?? 0)} />
+          </strong>
+          <span className="muted small">{t("studio.statsSavedMinutes")}</span>
+        </div>
+        <div className="usage-stat-card">
+          <strong>
+            <Odometer value={statNumber(stats?.active_phrases ?? 0)} />
+          </strong>
+          <span className="muted small">{t("studio.statsActivePhrases")}</span>
         </div>
       </div>
       <div className="sidebar-section-head" style={{ marginTop: 8 }}>
         <span>{t("studio.statsTopTitle")}</span>
       </div>
-      {stats?.top_phrases.map((tp) => (
+      {top.length === 0 && <p className="muted small">{t("studio.statsNoUsage")}</p>}
+      {top.map((tp) => (
         <div key={tp.id} className="phrase-list-row">
           <div className="row-top-line">
             <span className="abbr-chip">{tp.abbr}</span>

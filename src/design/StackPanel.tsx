@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { depthLayer, STACK_PEEK, STACK_PEEK_OFFSET_PX, STACK_STEP_PX } from "../studio/microMotion";
 import { springDurationMs, YAY } from "./motion";
 import "./stackPanel.css";
 
@@ -21,17 +22,14 @@ interface StackPanelProps {
   onClose: () => void;
 }
 
-/** Kart yüksekliği + aralık (stackPanel.css ile aynı) */
-const STEP_PX = 64;
+/** Kart yüksekliği (stackPanel.css ile aynı); adım ve yığın ölçüleri microMotion.ts'te */
 const CARD_PX = 56;
-/** Kapalıyken arkada görünen kart sayısı ve kaydırma */
-const PEEK = 2;
-const PEEK_OFFSET_PX = 7;
-const PEEK_SCALE = 0.04;
 
 /**
  * Yığın panel (R3.0d). Açılınca kartlar üst üste yığılı başlar ve yayla listeye dağılır;
- * kapanırken yeniden yığılır, sonra kaybolur. Yığılıyken kartlar etkileşime kapalıdır.
+ * kapanırken yeniden yığılır, sonra kaybolur. Derinlik yığını (R3.0g): üst kart tam boyutta, arkadakiler
+ * küçük ve kaymış; açılırken kartlar sırayla gecikmeyle arkadan gelir, üzerine gelinen/odaklanan kart kalkar.
+ * Yığılıyken kartlar etkileşime kapalıdır.
  */
 export function StackPanel({
   open,
@@ -67,16 +65,16 @@ export function StackPanel({
   if (!visible) return null;
 
   const height = fanned
-    ? items.length * STEP_PX - (STEP_PX - CARD_PX)
-    : CARD_PX + Math.min(items.length - 1, PEEK) * PEEK_OFFSET_PX;
+    ? items.length * STACK_STEP_PX - (STACK_STEP_PX - CARD_PX)
+    : CARD_PX + Math.min(items.length - 1, STACK_PEEK) * STACK_PEEK_OFFSET_PX;
 
   const cardStyle = (i: number): CSSProperties => {
-    if (fanned) return { transform: `translateY(${i * STEP_PX}px)`, zIndex: items.length - i };
-    const depth = Math.min(i, PEEK);
+    const layer = depthLayer(i, items.length, fanned);
     return {
-      transform: `translateY(${depth * PEEK_OFFSET_PX}px) scale(${1 - depth * PEEK_SCALE})`,
-      opacity: i > PEEK ? 0 : 1 - depth * 0.25,
-      zIndex: items.length - i,
+      transform: `translateY(${layer.y}px) scale(${layer.scale})`,
+      opacity: layer.opacity,
+      zIndex: layer.z,
+      transitionDelay: layer.delayMs > 0 ? `${layer.delayMs}ms` : undefined,
     };
   };
 

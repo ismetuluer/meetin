@@ -186,10 +186,10 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - [x] Notch Slider (05-19): yazı boyutu / saydamlık çentikli kaydırıcı. Yalnız ada saydamlığı (65–100, 5'lik çentik) kaydırıcıydı; yazı boyutu parçalı seçici, renk tonu sürekli tayf olduğu için değişmedi.
   - [x] Download Ring (04-21): güncelleme indirme ilerlemesi. Kurulu sürümde yüzde `update-download-progress` olayıyla (Opus, Rust `download_percent`); taşınabilir sürümde belirsiz dönen halka.
   - [x] Hold to Confirm: yedekten geri yükleme.
-  - [ ] Tada (05-35): "Kaydedildi" geri bildirimi.
-  - [ ] Copy Button: "Kopyasını oluştur" düğmesi.
-  - [ ] Depth Stack (04-16): sürüm geçmişi.
-  - [ ] Odometer + Leaf Tabs (04-22): İstatistik sayıları ve gün/hafta/ay sütunları.
+  - [x] Tada (05-35): "Kaydedildi" geri bildirimi.
+  - [x] Copy Button: "Kopyasını oluştur" düğmesi.
+  - [x] Depth Stack (04-16): sürüm geçmişi.
+  - [x] Odometer + Leaf Tabs (04-22): İstatistik sayıları ve gün/hafta/ay sütunları. Yeni komut `get_usage_series` (Opus): son 14 gün / 12 hafta (Pazartesi) / 12 ay, yerel saat, boş dönem 0, yalnız sayı.
   - [ ] Step Track + Checklist (05-33, 04-33): ilk açılış tanıtımı.
 - **Yapılan (v1.5.25, Sonnet · Opus denetim):** `src/studio/microMotion.ts` (saf mantık), `useShake.ts`, `src/studio/moments.css` + `src/design/moments.css`, `HoldButton.tsx`, `Odometer.tsx`; Toggle'a esneme. Çöp boşaltmada önceden onay yoktu, doğrudan tıklamaydı; şimdi ~1,2 sn basılı tutma (Enter/Boşluk da). Arama kutusu yalnız klavye odağında esner (tıklama komut paletini hemen açtığı için). Satır sıralı girişi ilk açılışta değil, görünüm/klasör değişince oynar; ilk 12 satır kademeli.
   - **Test:** Oto: r30gMoments (16) + renk taraması. **Uygulamada denenmedi** (Saul isteği: kalan işler bitince toplu deneme).

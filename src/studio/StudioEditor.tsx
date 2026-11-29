@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from "react";
 import { t } from "../i18n";
+import { CopyMorph } from "../design/CopyMorph";
 import { StackPanel } from "../design/StackPanel";
 import { TagInput } from "../design/TagInput";
 import { RichEditor } from "./RichEditor";
@@ -22,6 +23,8 @@ import {
 import { VarPreview } from "./VarPreview";
 import { StudioEditorFields } from "./StudioEditorFields";
 import { StudioRules } from "./StudioRules";
+import { COPIED_ICON_MS, TADA_MS } from "./microMotion";
+import { useFlash } from "./useFlash";
 import {
   deriveAutoDescription,
   formatRelativeDate,
@@ -69,9 +72,13 @@ export function StudioEditor({
     folders,
     handleSubmit,
     handleDuplicate,
+    savedTick,
+    duplicatedTick,
     handleRestoreVersion,
   } = editor;
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const savedFlash = useFlash(savedTick, TADA_MS);
+  const duplicatedFlash = useFlash(duplicatedTick, COPIED_ICON_MS);
 
   // Ctrl+S: açık ifadeyi kaydeder (otomatik kayıt yok, R4.3)
   useEffect(() => {
@@ -179,18 +186,22 @@ export function StudioEditor({
                   aria-label={t("studio.unsavedChanges")}
                 />
               )}
-              {draft.id !== null && (
+              {savedFlash && (
+                <span key={savedTick} className="saved-pill" role="status">
+                  <Icon name="check" size={12} />
+                  {t("studio.savedPill")}
+                </span>
+              )}
+              {(draft.id !== null || duplicatedFlash) && (
                 <button
                   type="button"
                   className="icon-btn"
                   title={t("studio.duplicate")}
                   aria-label={t("studio.duplicate")}
+                  disabled={draft.id === null}
                   onClick={() => void handleDuplicate()}
                 >
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-                    <path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3V8A1.5 1.5 0 0 0 4 9.5H4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                  </svg>
+                  <CopyMorph done={duplicatedFlash} size={15} />
                 </button>
               )}
               {draft.id !== null && (
