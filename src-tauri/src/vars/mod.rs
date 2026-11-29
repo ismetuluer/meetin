@@ -2,7 +2,7 @@
 //!
 //! Desteklenen sözdizimi:
 //! - `{tarih}` → `26.11.2026`
-//! - `{tarih:uzun}` → `26 Kasım 2026 Perşembe`
+//! - `{tarih:uzun}` → `26 Kasım 2026 Perşembe` (arayüz İngilizce ise `Thursday, 26 November 2026`)
 //! - `{tarih:+1g}` / `{tarih:-1a}` / `{tarih:+2h}` / `{tarih:-1y}` (`g`=gün, `h`=hafta, `a`=ay, `y`=yıl)
 //! - `{saat}` → `18:05`
 //! - `{pano}` → panodaki metin
@@ -34,6 +34,8 @@ pub struct ResolveContext<'a> {
     pub clipboard_text: Option<String>,
     pub field_values: HashMap<String, String>,
     pub fold_dotted_i: bool,
+    /// Uzun tarih İngilizce ay/gün adlarıyla (arayüz dili İngilizce ise): `Thursday, 26 November 2026`.
+    pub english_dates: bool,
     pub phrase_lookup: PhraseLookupFn<'a>,
 }
 
@@ -79,7 +81,46 @@ fn format_date_short(d: NaiveDate) -> String {
     format!("{:02}.{:02}.{:04}", d.day(), d.month(), d.year())
 }
 
-fn format_date_long(d: NaiveDate) -> String {
+fn english_month_name(month: u32) -> &'static str {
+    match month {
+        1 => "January",
+        2 => "February",
+        3 => "March",
+        4 => "April",
+        5 => "May",
+        6 => "June",
+        7 => "July",
+        8 => "August",
+        9 => "September",
+        10 => "October",
+        11 => "November",
+        12 => "December",
+        _ => "",
+    }
+}
+
+fn english_weekday_name(wd: Weekday) -> &'static str {
+    match wd {
+        Weekday::Mon => "Monday",
+        Weekday::Tue => "Tuesday",
+        Weekday::Wed => "Wednesday",
+        Weekday::Thu => "Thursday",
+        Weekday::Fri => "Friday",
+        Weekday::Sat => "Saturday",
+        Weekday::Sun => "Sunday",
+    }
+}
+
+fn format_date_long(d: NaiveDate, english: bool) -> String {
+    if english {
+        return format!(
+            "{}, {} {} {}",
+            english_weekday_name(d.weekday()),
+            d.day(),
+            english_month_name(d.month()),
+            d.year()
+        );
+    }
     format!(
         "{} {} {} {}",
         d.day(),
@@ -224,7 +265,7 @@ fn resolve_recursive(
         if token == "tarih" {
             out.push_str(&format_date_short(ctx.now.date_naive()));
         } else if token == "tarih:uzun" {
-            out.push_str(&format_date_long(ctx.now.date_naive()));
+            out.push_str(&format_date_long(ctx.now.date_naive(), ctx.english_dates));
         } else if let Some(offset_spec) = token.strip_prefix("tarih:") {
             if let Some(shifted) = shift_date(ctx.now.date_naive(), offset_spec) {
                 out.push_str(&format_date_short(shifted));
@@ -316,6 +357,7 @@ mod tests {
                 ("Durum".to_string(), "Acil".to_string()),
             ]),
             fold_dotted_i: false,
+            english_dates: false,
             phrase_lookup: Box::new(lookup),
         }
     }
@@ -332,6 +374,18 @@ mod tests {
         );
         // Sonda yalnızca "]" kaldı → 1 kez sol ok
         assert_eq!(out.cursor_left_steps, 1);
+    }
+
+    #[test]
+    fn ingilizce_arayuzde_uzun_tarih_ingilizce() {
+        let mut ctx = make_ctx(2026, 11, 26, 9, 0, |_| None);
+        ctx.english_dates = true;
+        assert_eq!(
+            resolve_template("{tarih:uzun}", &ctx).text,
+            "Thursday, 26 November 2026"
+        );
+        // Kısa tarih biçimi dile göre değişmez
+        assert_eq!(resolve_template("{tarih}", &ctx).text, "26.11.2026");
     }
 
     #[test]

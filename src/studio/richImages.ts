@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export const MAX_EMBEDDED_IMAGE_BYTES = 2 * 1024 * 1024;
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -49,7 +50,7 @@ function unescapeHtmlAttr(raw: string): string {
 }
 
 export function buildEmbeddedImageTag(dataUrl: string, alt: string): string {
-  const safeAlt = escapeHtmlAttr(alt.trim() || "Görsel");
+  const safeAlt = escapeHtmlAttr(alt.trim() || t("studio.embeddedImageAlt"));
   return `<img src="${dataUrl}" alt="${safeAlt}" />`;
 }
 

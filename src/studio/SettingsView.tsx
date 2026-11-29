@@ -930,16 +930,16 @@ export function SettingsView({
 
               <div className="case-examples-grid">
                 <div className="case-example-row">
-                  <span className="abbr-chip">syg</span>
-                  <span>→ saygılarımla</span>
+                  <span className="abbr-chip">{t("caseExample.lowerAbbr")}</span>
+                  <span>→ {t("caseExample.lowerText")}</span>
                 </div>
                 <div className="case-example-row">
-                  <span className="abbr-chip">Syg</span>
-                  <span>→ Saygılarımla</span>
+                  <span className="abbr-chip">{t("caseExample.capAbbr")}</span>
+                  <span>→ {t("caseExample.capText")}</span>
                 </div>
                 <div className="case-example-row">
-                  <span className="abbr-chip">SYG</span>
-                  <span>→ SAYGILARIMLA</span>
+                  <span className="abbr-chip">{t("caseExample.upperAbbr")}</span>
+                  <span>→ {t("caseExample.upperText")}</span>
                 </div>
               </div>
             </div>
@@ -1197,7 +1197,7 @@ export function SettingsView({
                   className="input"
                   value={newProc}
                   onChange={(e) => setNewProc(e.target.value)}
-                  placeholder="örnek.exe"
+                  placeholder={t("settings.excludedProcessPlaceholder")}
                 />
                 <button
                   type="button"

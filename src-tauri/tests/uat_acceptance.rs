@@ -143,6 +143,7 @@ fn uat_target_app_matrix_injection_strategy_and_cursor() {
         clipboard_text: None,
         field_values: HashMap::new(),
         fold_dotted_i: false,
+        english_dates: false,
         phrase_lookup: Box::new(|_| None),
     };
     let resolved = resolve_template("Sayın {imleç},\nİyi çalışmalar.", &ctx);
@@ -625,6 +626,7 @@ fn uat_end_to_end_typing_variables_and_suggestions() {
         clipboard_text: None,
         field_values: HashMap::from([("Konu".to_string(), "Kararlılık".to_string())]),
         fold_dotted_i: false,
+        english_dates: false,
         phrase_lookup: Box::new(|abbr| {
             if abbr == "İMZA" {
                 Some("Saygılarımla".to_string())

@@ -348,6 +348,11 @@ pub fn resolve_with_storage(
         clipboard_text: clip,
         field_values,
         fold_dotted_i,
+        english_dates: storage
+            .get_setting("language")
+            .ok()
+            .flatten()
+            .is_some_and(|l| l == "en"),
         phrase_lookup: Box::new(move |abbr_ref| {
             let target = normalize_abbr(abbr_ref, fold_dotted_i);
             all_phrases

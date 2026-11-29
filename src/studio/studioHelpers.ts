@@ -156,15 +156,18 @@ export function saveUiPrefs(prefs: UiPrefs): void {
   }
 }
 
-export const VARIABLE_SNIPPETS = [
-  { label: "{tarih}", snippet: "{tarih}" },
-  { label: "{tarih:uzun}", snippet: "{tarih:uzun}" },
-  { label: "{saat}", snippet: "{saat}" },
-  { label: "{pano}", snippet: "{pano}" },
-  { label: "{imleç}", snippet: "{imleç}" },
-  { label: "{alan:…}", snippet: "{alan:Ad Soyad}" },
-  { label: "{ifade:…}", snippet: "{ifade:KISALTMA}" },
-];
+/** Düzenleyici değişken hapları; sözdizimi anahtar sözcüğü sabit, örnek argüman dile göre. */
+export function getVariableSnippets() {
+  return [
+    { label: "{tarih}", snippet: "{tarih}" },
+    { label: "{tarih:uzun}", snippet: "{tarih:uzun}" },
+    { label: "{saat}", snippet: "{saat}" },
+    { label: "{pano}", snippet: "{pano}" },
+    { label: "{imleç}", snippet: "{imleç}" },
+    { label: "{alan:…}", snippet: `{alan:${t("var.fieldSnippetArg")}}` },
+    { label: "{ifade:…}", snippet: `{ifade:${t("var.phraseSnippetArg")}}` },
+  ];
+}
 
 /** Yazı biçimli dışa aktarma dosyasının MIME türü. */
 export function exportMime(format: ExportFormat): string {

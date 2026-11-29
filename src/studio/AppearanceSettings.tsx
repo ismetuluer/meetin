@@ -550,19 +550,19 @@ export function AppearanceSettings() {
 
           <div className="preview-island-card">
             <div className="preview-search-box">
-              <span>toplantı</span>
+              <span>{t("settings.previewSearch")}</span>
             </div>
             <div className="preview-island-row is-selected">
-              <span className="abbr-chip">TPL</span>
-              <span>Toplantı notu</span>
+              <span className="abbr-chip">{t("settings.previewRow1Abbr")}</span>
+              <span>{t("settings.previewRow1Text")}</span>
             </div>
             <div className="preview-island-row">
-              <span className="abbr-chip">TRH</span>
-              <span>Günün tarihi</span>
+              <span className="abbr-chip">{t("settings.previewRow2Abbr")}</span>
+              <span>{t("settings.previewRow2Text")}</span>
             </div>
             <div className="preview-island-row">
-              <span className="abbr-chip">TSK</span>
-              <span>Teşekkür notu</span>
+              <span className="abbr-chip">{t("settings.previewRow3Abbr")}</span>
+              <span>{t("settings.previewRow3Text")}</span>
             </div>
           </div>
 
@@ -580,7 +580,7 @@ export function AppearanceSettings() {
               {t("settings.previewSecondaryBtn")}
             </button>
             <span className="abbr-chip" style={{ marginLeft: "auto" }}>
-              SYG
+              {t("settings.previewChipAbbr")}
             </span>
           </div>
           <div className="preview-selected-row">

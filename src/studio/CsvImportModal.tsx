@@ -96,7 +96,7 @@ export function CsvImportModal({ initialFile, onClose, onImported }: CsvImportMo
 
   const colOptions = (preview?.headers ?? []).map((h, i) => ({
     index: i,
-    label: `${i + 1}: ${h || `Sütun ${i + 1}`}`,
+    label: `${i + 1}: ${h || t("csv.columnFallback", { n: i + 1 })}`,
   }));
 
   return (

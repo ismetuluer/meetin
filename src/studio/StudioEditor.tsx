@@ -29,7 +29,7 @@ import {
   deriveAutoDescription,
   formatRelativeDate,
   formatVersionTime,
-  VARIABLE_SNIPPETS,
+  getVariableSnippets,
 } from "./studioHelpers";
 import type { StudioEditorState } from "./useStudioEditor";
 import type { PhraseRecord } from "./types";
@@ -248,7 +248,7 @@ export function StudioEditor({
                 content={draft.content}
                 contentHtml={draft.content_html}
                 placeholder={t("form.contentPlaceholder")}
-                variableSnippets={VARIABLE_SNIPPETS}
+                variableSnippets={getVariableSnippets()}
                 onRequestInsertImage={() => imageInputRef.current?.click()}
                 onChange={(nextContent, nextHtml) => {
                   if (fieldErrors.content && nextContent.trim()) {

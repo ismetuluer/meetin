@@ -607,7 +607,7 @@ export const HELP_SECTIONS_EN: HelpSection[] = [
           [
             "Aa",
             "Match typed case",
-            "Adapts to what you type: brg → best regards, Brg → Best regards, BRG → BEST REGARDS.",
+            "Adapts to what you type: brb → be right back, Brb → Be right back, BRB → BE RIGHT BACK.",
           ],
           [
             "AA",
@@ -668,7 +668,7 @@ export const HELP_SECTIONS_EN: HelpSection[] = [
           },
           {
             code: "{tarih:uzun}",
-            example: "26 Kasım 2026 Perşembe",
+            example: "Thursday, 26 November 2026",
             desc: "Inserts the full date with month and weekday name.",
           },
           {
