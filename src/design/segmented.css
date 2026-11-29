@@ -1,0 +1,51 @@
+/* Align Switch (R3.0g): tek vurgu öğesi seçili seçeneğe yaylanır. Yalnız §11.4 rolleri ve §11.5 yay belirteçleri. */
+.segmented-control {
+  position: relative;
+  display: inline-flex;
+  background: var(--yuzey-2);
+  border: 1px solid var(--cizgi);
+  border-radius: var(--r-md);
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-highlight {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: var(--seg-w, 0);
+  transform: translateX(var(--seg-x, 0));
+  background: var(--yuzey);
+  border-radius: var(--r-sm);
+  box-shadow: var(--golge-1);
+  pointer-events: none;
+}
+
+.segmented-control[data-ready="on"] .seg-highlight {
+  transition:
+    transform var(--yay-sure-kisa) var(--yay-egri),
+    width var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.seg-btn {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--metin-ikincil);
+  padding: 5px 12px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.seg-btn.is-active {
+  color: var(--metin);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented-control[data-ready="on"] .seg-highlight {
+    transition: none;
+  }
+}

@@ -166,8 +166,24 @@ pub(crate) async fn install_verified_update(app: AppHandle) -> Result<UpdateInst
             .map_err(|(stage, e)| fail(stage, e))?;
         return Ok(UpdateInstallResult { version });
     }
+    // İndirme ilerlemesi ayarlardaki halkaya yüzde olarak gider (R3.0g Download Ring);
+    // yalnız yüzde değişince yayılır.
+    let progress_app = app.clone();
+    let mut received: u64 = 0;
+    let mut last_percent: Option<u8> = None;
     update
-        .download_and_install(|_, _| {}, || {})
+        .download_and_install(
+            move |chunk, total| {
+                received += chunk as u64;
+                if let Some(p) = updater::download_percent(received, total) {
+                    if last_percent != Some(p) {
+                        last_percent = Some(p);
+                        let _ = progress_app.emit("update-download-progress", p);
+                    }
+                }
+            },
+            || {},
+        )
         .await
         .map_err(|e| fail("download_or_verify", e.to_string()))?;
     Ok(UpdateInstallResult { version })

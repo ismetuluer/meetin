@@ -32,6 +32,9 @@ import type {
   UpdateCheckResult,
   UpdateInstallResult,
 } from "./types";
+import { DownloadRing } from "../design/DownloadRing";
+import { HoldButton } from "../design/HoldButton";
+import { SegmentedControl } from "../design/SegmentedControl";
 import "./settings.css";
 import { Icon } from "../design/Icon";
 
@@ -116,7 +119,17 @@ export function SettingsView({
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
-  const [confirmRestore, setConfirmRestore] = useState<string | null>(null);
+  const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
+  useEffect(() => {
+    if (!installingUpdate) {
+      setDownloadPercent(null);
+      return;
+    }
+    const un = listen<number>("update-download-progress", (e) => setDownloadPercent(e.payload));
+    return () => {
+      void un.then((f) => f());
+    };
+  }, [installingUpdate]);
   const [busyMsg, setBusyMsg] = useState<string | null>(null);
   // "Ayar kaydedildi" kısa süreli bildirimdir; düzeni kaydırmaz (R4.4)
   useEffect(() => {
@@ -287,6 +300,18 @@ export function SettingsView({
     }
   };
 
+  const handleLanguage = async (langOpt: Language) => {
+    setErrMsg(null);
+    setLanguage(langOpt);
+    setSettings((prev) => (prev ? { ...prev, language: langOpt } : prev));
+    try {
+      await invoke<string>("set_language", { language: langOpt });
+      setBusyMsg(t("settings.saved"));
+    } catch (err) {
+      setErrMsg(String(err));
+    }
+  };
+
   const handleRestore = async (filename: string) => {
     setErrMsg(null);
     setBusyMsg(null);
@@ -294,7 +319,6 @@ export function SettingsView({
       const safety = await invoke<BackupFileInfo>("restore_backup", {
         filename,
       });
-      setConfirmRestore(null);
       setBusyMsg(
         t("settings.restoreDone", { name: filename, safety: safety.filename }),
       );
@@ -316,7 +340,6 @@ export function SettingsView({
             onClick={() => {
               setBusyMsg(null);
               setErrMsg(null);
-              setConfirmRestore(null);
               setSection(item.id);
               if (item.id === "excluded") {
                 void invoke<RunningAppInfo[]>("list_running_apps")
@@ -765,6 +788,10 @@ export function SettingsView({
                         : t("settings.downloadAndUpdateBtn")}
                     </button>
                     )}
+                    {/* Yüzde `update-download-progress` olayından; toplam boyut bilinmezse belirsiz halka */}
+                    {installingUpdate && (
+                      <DownloadRing percent={downloadPercent} label={t("settings.updateRingLabel")} />
+                    )}
 
                     {!updateInfo.can_auto_install &&
                       updateInfo.download_url && (
@@ -802,34 +829,15 @@ export function SettingsView({
                   <div className="card-title">{t("settings.languageTitle")}</div>
                   <div className="muted small">{t("settings.languageDesc")}</div>
                 </div>
-                <div className="segmented-control" role="radiogroup" aria-label={t("settings.languageTitle")}>
-                  {(["tr", "en"] as const).map((langOpt: Language) => (
-                    <button
-                      key={langOpt}
-                      type="button"
-                      role="radio"
-                      aria-checked={activeLanguage === langOpt}
-                      className={`seg-btn ${activeLanguage === langOpt ? "is-active" : ""}`}
-                      onClick={async () => {
-                        setErrMsg(null);
-                        setLanguage(langOpt);
-                        setSettings((prev) =>
-                          prev ? { ...prev, language: langOpt } : prev,
-                        );
-                        try {
-                          await invoke<string>("set_language", {
-                            language: langOpt,
-                          });
-                          setBusyMsg(t("settings.saved"));
-                        } catch (err) {
-                          setErrMsg(String(err));
-                        }
-                      }}
-                    >
-                      {t(`settings.lang.${langOpt}` as TranslationKey)}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  ariaLabel={t("settings.languageTitle")}
+                  value={activeLanguage}
+                  onChange={(langOpt) => void handleLanguage(langOpt)}
+                  options={(["tr", "en"] as const).map((langOpt: Language) => ({
+                    value: langOpt,
+                    label: t(`settings.lang.${langOpt}` as TranslationKey),
+                  }))}
+                />
               </div>
 
               <p className="muted small" style={{ margin: "12px 0 0" }}>
@@ -985,18 +993,15 @@ export function SettingsView({
                   <div className="card-title">{t("settings.mascotSizeTitle")}</div>
                   <div className="muted small">{t("settings.mascotSizeDesc")}</div>
                 </div>
-                <div className="segmented-control">
-                  {(["small", "normal", "large"] as const).map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      className={`seg-btn ${settings?.mascot_size === sz ? "is-active" : ""}`}
-                      onClick={() => void updateMascotPrefs({ size: sz })}
-                    >
-                      {t(`settings.size.${sz}` as TranslationKey)}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  ariaLabel={t("settings.mascotSizeTitle")}
+                  value={settings?.mascot_size}
+                  onChange={(size) => void updateMascotPrefs({ size })}
+                  options={(["small", "normal", "large"] as const).map((sz) => ({
+                    value: sz,
+                    label: t(`settings.size.${sz}` as TranslationKey),
+                  }))}
+                />
               </div>
 
               <label
@@ -1324,32 +1329,14 @@ export function SettingsView({
                           {b.modified_at} · {Math.max(1, Math.round(b.size_bytes / 1024))} KB
                         </div>
                       </div>
-                      {confirmRestore === b.filename ? (
-                        <div className="row-actions">
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            onClick={() => void handleRestore(b.filename)}
-                          >
-                            {t("settings.confirmRestoreBtn")}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => setConfirmRestore(null)}
-                          >
-                            {t("form.cancel")}
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => setConfirmRestore(b.filename)}
-                        >
-                          {t("settings.restoreBtn")}
-                        </button>
-                      )}
+                      {/* Onay penceresi yerine basılı tutma (R3.0g) */}
+                      <HoldButton
+                        className="btn btn-danger btn-sm"
+                        label={t("settings.restoreHold")}
+                        onConfirm={() => void handleRestore(b.filename)}
+                      >
+                        {t("settings.restoreBtn")}
+                      </HoldButton>
                     </div>
                   ))}
                 </div>

@@ -70,3 +70,51 @@ export function bellSwing(prevPaused: boolean, paused: boolean): BellSwing | nul
   if (prevPaused === paused) return null;
   return paused ? "pause" : "resume";
 }
+
+/** Seçili seçeneğin vurgu kutusu: kapsayıcıya göre sol kenar ve genişlik (px). */
+export interface SegmentBox {
+  left: number;
+  width: number;
+}
+
+/** Vurgunun gideceği yer; seçili seçenek yoksa ya da henüz ölçülmediyse (genişlik 0) null. */
+export function segmentHighlight(boxes: readonly SegmentBox[], index: number): SegmentBox | null {
+  const box = boxes[index];
+  if (!box || !(box.width > 0)) return null;
+  return { left: box.left, width: box.width };
+}
+
+/** Aralık sürgüsünde çentik değerleri: min'den başlar, max her zaman bir çentiktir. */
+export function notchValues(min: number, max: number, notchStep: number): number[] {
+  if (!(max > min) || !(notchStep > 0)) return [min];
+  const out: number[] = [];
+  for (let v = min; v < max; v += notchStep) out.push(v);
+  out.push(max);
+  return out;
+}
+
+/** Bırakınca yaylanılacak en yakın çentik; eşitlikte küçük olan. Aralığın dışı kenara çekilir. */
+export function nearestNotch(value: number, min: number, max: number, notchStep: number): number {
+  const clamped = Math.min(max, Math.max(min, value));
+  let best = min;
+  for (const n of notchValues(min, max, notchStep)) {
+    if (Math.abs(n - clamped) < Math.abs(best - clamped)) best = n;
+  }
+  return best;
+}
+
+/** Değerin sürgü boyunca konumu, 0..1. */
+export function notchFraction(value: number, min: number, max: number): number {
+  if (!(max > min)) return 0;
+  return Math.min(1, Math.max(0, (value - min) / (max - min)));
+}
+
+/** İndirme halkasının yarıçapı (viewBox 24) ve çevresi. */
+export const RING_RADIUS = 9;
+export const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+/** Belirli ilerleme için `stroke-dashoffset`: %0 tam gizli, %100 tam halka. Aralık dışı kırpılır. */
+export function ringDashOffset(percent: number, circumference: number = RING_CIRCUMFERENCE): number {
+  const p = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0;
+  return circumference * (1 - p / 100);
+}

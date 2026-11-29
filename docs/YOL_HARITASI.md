@@ -182,10 +182,10 @@ Her adımdan önce mevcut ekranın görüntüsü ve önerilen düzen Saul'a gös
   - [x] Bell Toggle (04-23): Etkin/Durdu anahtarı geçişte zil gibi sallanır.
   - [x] Triple Pulse (05-22): "Etkin" iken dinliyor göstergesi.
   - [x] Three Dot Bounce (05-31): içe aktarma ve güncelleme kontrolünde yükleniyor.
-  - [ ] Align Switch (05-16): Sistem/Açık/Koyu ve diğer parçalı seçicilerde kayan seçim zemini.
-  - [ ] Notch Slider (05-19): yazı boyutu / saydamlık çentikli kaydırıcı.
-  - [ ] Download Ring (04-21): güncelleme indirme ilerlemesi.
-  - [ ] Hold to Confirm: yedekten geri yükleme.
+  - [x] Align Switch (05-16): Sistem/Açık/Koyu ve diğer parçalı seçicilerde kayan seçim zemini.
+  - [x] Notch Slider (05-19): yazı boyutu / saydamlık çentikli kaydırıcı. Yalnız ada saydamlığı (65–100, 5'lik çentik) kaydırıcıydı; yazı boyutu parçalı seçici, renk tonu sürekli tayf olduğu için değişmedi.
+  - [x] Download Ring (04-21): güncelleme indirme ilerlemesi. Kurulu sürümde yüzde `update-download-progress` olayıyla (Opus, Rust `download_percent`); taşınabilir sürümde belirsiz dönen halka.
+  - [x] Hold to Confirm: yedekten geri yükleme.
   - [ ] Tada (05-35): "Kaydedildi" geri bildirimi.
   - [ ] Copy Button: "Kopyasını oluştur" düğmesi.
   - [ ] Depth Stack (04-16): sürüm geçmişi.

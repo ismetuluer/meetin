@@ -431,3 +431,23 @@ mod tests {
         }
     }
 }
+
+/// İndirilen bayt / toplam → tam yüzde (0–100). Toplam bilinmiyorsa `None` (belirsiz halka).
+pub fn download_percent(received: u64, total: Option<u64>) -> Option<u8> {
+    let total = total.filter(|t| *t > 0)?;
+    Some(((received.min(total) * 100) / total) as u8)
+}
+
+#[cfg(test)]
+mod download_percent_tests {
+    use super::download_percent;
+
+    #[test]
+    fn indirme_yuzdesi() {
+        assert_eq!(download_percent(0, Some(200)), Some(0));
+        assert_eq!(download_percent(99, Some(200)), Some(49));
+        assert_eq!(download_percent(250, Some(200)), Some(100));
+        assert_eq!(download_percent(10, None), None);
+        assert_eq!(download_percent(10, Some(0)), None);
+    }
+}

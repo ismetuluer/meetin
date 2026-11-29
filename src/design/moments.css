@@ -99,12 +99,65 @@
   }
 }
 
+/* Download Ring: ilerleme halkası; ilerleme yoksa dönen çeyrek halka */
+.download-ring {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  color: var(--vurgu);
+}
+
+.download-ring svg {
+  transform: rotate(-90deg);
+}
+
+.download-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.ring-track {
+  stroke: var(--cizgi);
+}
+
+.ring-arc {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.ring-arc.is-indeterminate {
+  transform-origin: 12px 12px;
+  animation: ring-spin calc(var(--yay-sure) * 3) var(--yay-egri) infinite;
+}
+
+.ring-percent {
+  color: var(--metin-ikincil);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .odometer-strip {
     transition: none;
   }
 
   .loading-dots > i {
+    animation: none;
+  }
+
+  .ring-arc {
+    transition: none;
+  }
+
+  .ring-arc.is-indeterminate {
     animation: none;
   }
 }

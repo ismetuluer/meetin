@@ -1,0 +1,116 @@
+/* Çentikli sürgü (R3.0g): yerel aralık girdisi, üstünde çentikler ve yaylanan görsel tutamaç. */
+.notch-slider {
+  --thumb: 16px;
+  position: relative;
+  width: 180px;
+  height: 28px;
+}
+
+.notch-slider > input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.notch-slider > input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--cizgi);
+}
+
+/* Yerel tutamak görünmez ama tutulabilir; görünen tutamak .notch-thumb */
+.notch-slider > input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -6px;
+  border: none;
+  background: transparent;
+}
+
+.notch-slider > input[type="range"]:focus-visible {
+  outline: none;
+}
+
+.notch-ticks {
+  position: absolute;
+  inset: 0 calc(var(--thumb) / 2);
+  pointer-events: none;
+}
+
+.notch-ticks > i {
+  position: absolute;
+  top: calc(50% + 6px);
+  left: calc(var(--tick) * 100%);
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: var(--r-pill);
+  background: var(--cizgi);
+}
+
+.notch-ticks > i.is-passed {
+  background: var(--vurgu);
+}
+
+.notch-thumb {
+  position: absolute;
+  top: calc(50% - var(--thumb) / 2);
+  left: calc(var(--pos) * (100% - var(--thumb)));
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: var(--r-pill);
+  background: var(--vurgu);
+  box-shadow: var(--golge-1);
+  pointer-events: none;
+  transition: left var(--yay-sure) var(--yay-egri);
+}
+
+/* Sürüklerken tutamak parmağı birebir izler; bırakınca çentiğe yaylanır */
+.notch-slider[data-dragging="on"] .notch-thumb {
+  transition: none;
+}
+
+.notch-slider:has(input:focus-visible) .notch-thumb {
+  outline: 2px solid var(--vurgu-hover);
+  outline-offset: 2px;
+}
+
+.notch-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  background: var(--yuzey);
+  border: 1px solid var(--cizgi);
+  color: var(--metin);
+  box-shadow: var(--golge-1);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity var(--yay-sure-kisa) var(--yay-egri),
+    transform var(--yay-sure-kisa) var(--yay-egri);
+}
+
+.notch-slider[data-dragging="on"] .notch-bubble,
+.notch-slider:has(input:focus-visible) .notch-bubble {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notch-thumb,
+  .notch-bubble {
+    transition: none;
+  }
+}

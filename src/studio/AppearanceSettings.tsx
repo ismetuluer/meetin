@@ -23,6 +23,8 @@ import {
 import { t, type TranslationKey } from "../i18n";
 import { MeetinSheep } from "../mascot/MeetinSheep";
 import { Icon } from "../design/Icon";
+import { NotchSlider } from "../design/NotchSlider";
+import { SegmentedControl } from "../design/SegmentedControl";
 
 interface SystemThemeInfo {
   dark: boolean;
@@ -228,18 +230,15 @@ export function AppearanceSettings() {
               <div className="card-title">{t("settings.appModeTitle")}</div>
               <div className="muted small">{t("settings.appModeDesc")}</div>
             </div>
-            <div className="segmented-control">
-              {(["system", "light", "dark"] as ThemeMode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={`seg-btn ${config.mode === m ? "is-active" : ""}`}
-                  onClick={() => setMode(m)}
-                >
-                  {t(`settings.mode.${m}` as TranslationKey)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel={t("settings.appModeTitle")}
+              value={config.mode}
+              onChange={setMode}
+              options={(["system", "light", "dark"] as ThemeMode[]).map((m) => ({
+                value: m,
+                label: t(`settings.mode.${m}` as TranslationKey),
+              }))}
+            />
           </div>
 
           <div className="settings-row" style={{ marginTop: 12 }}>
@@ -247,18 +246,15 @@ export function AppearanceSettings() {
               <div className="card-title">{t("settings.fontSizeTitle")}</div>
               <div className="muted small">{t("settings.fontSizeDesc")}</div>
             </div>
-            <div className="segmented-control">
-              {(["sm", "md", "lg", "xl"] as FontSizeOption[]).map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  className={`seg-btn ${(config.fontSize ?? "md") === sz ? "is-active" : ""}`}
-                  onClick={() => setFontSize(sz)}
-                >
-                  {t(`settings.fontSize.${sz}` as TranslationKey)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel={t("settings.fontSizeTitle")}
+              value={config.fontSize ?? "md"}
+              onChange={setFontSize}
+              options={(["sm", "md", "lg", "xl"] as FontSizeOption[]).map((sz) => ({
+                value: sz,
+                label: t(`settings.fontSize.${sz}` as TranslationKey),
+              }))}
+            />
           </div>
         </section>
 
@@ -495,18 +491,15 @@ export function AppearanceSettings() {
                 {t("settings.islandSurfaceDesc")}
               </div>
             </div>
-            <div className="segmented-control">
-              {(["match_theme", "always_dark"] as IslandSurface[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`seg-btn ${config.islandSurface === s ? "is-active" : ""}`}
-                  onClick={() => commitConfig({ ...config, islandSurface: s })}
-                >
-                  {t(`settings.islandSurface.${s}` as TranslationKey)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel={t("settings.islandSurfaceTitle")}
+              value={config.islandSurface}
+              onChange={(surface) => commitConfig({ ...config, islandSurface: surface })}
+              options={(["match_theme", "always_dark"] as IslandSurface[]).map((surface) => ({
+                value: surface,
+                label: t(`settings.islandSurface.${surface}` as TranslationKey),
+              }))}
+            />
           </div>
 
           <div className="settings-row" style={{ marginTop: 12 }}>
@@ -516,17 +509,14 @@ export function AppearanceSettings() {
                 {Math.round(config.acrylicOpacity * 100)}%
               </div>
             </div>
-            <input
-              type="range"
+            <NotchSlider
               min={65}
               max={100}
+              notchStep={5}
+              ariaLabel={t("settings.opacityTitle")}
               value={Math.round(config.acrylicOpacity * 100)}
-              onChange={(e) =>
-                commitConfig({
-                  ...config,
-                  acrylicOpacity: Number(e.target.value) / 100,
-                })
-              }
+              format={(v) => `${v}%`}
+              onChange={(v) => commitConfig({ ...config, acrylicOpacity: v / 100 })}
             />
           </div>
 
